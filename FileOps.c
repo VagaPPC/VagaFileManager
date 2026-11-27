@@ -1477,9 +1477,7 @@ static BOOL CalcSizeRec(CONST_STRPTR path, ULONG depth, int64 *bytes, int64 *fil
         {
             char sub[PATH_MAX_LEN];
             (*dirs)++;
-            strncpy(sub, path, sizeof(sub) - 1);
-            sub[sizeof(sub) - 1] = '\0';
-            if (IDOS->AddPart(sub, ed->Name, sizeof(sub)))
+            if (BuildChildPath(path, ed->Name, sub, sizeof(sub)))
                 CalcSizeRec(sub, depth + 1, bytes, files, dirs);
         }
         else

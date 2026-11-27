@@ -316,6 +316,9 @@ BOOL DirHasInfoFiles(CONST_STRPTR drawer)
 BOOL BuildChildPath(CONST_STRPTR currentPath, CONST_STRPTR name, STRPTR outPath, ULONG outSize)
 {
     if (!currentPath || !name || !outPath || outSize == 0) return FALSE;
+    /* un nome con ':' o '/' (es. "Thumbs.db:encryptable" da NTFS su un
+       disco di rete) per AddPart() sarebbe un volume o un percorso */
+    if (strpbrk(name, ":/")) return FALSE;
     strncpy(outPath, currentPath, outSize - 1);
     outPath[outSize - 1] = '\0';
     return IDOS->AddPart(outPath, name, outSize) ? TRUE : FALSE;
@@ -856,6 +859,9 @@ LONG ReadDirectory(CONST_STRPTR drawer, struct List *list)
                     continue;
 
                 if (!EntryMatchesFilter(ed->Name)) continue;
+                /* nomi non raggiungibili da AmigaDOS (es. "Thumbs.db:encryptable"
+                   su una share Linux): aprirli chiederebbe il volume "Thumbs.db:" */
+                if (strpbrk(ed->Name, ":/")) continue;
 
                 strncpy(entries[count].name, ed->Name, NAME_MAX_LEN - 1);
                 entries[count].name[NAME_MAX_LEN - 1] = '\0';

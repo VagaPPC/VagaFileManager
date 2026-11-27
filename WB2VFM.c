@@ -96,6 +96,10 @@ static char gDesktopPath[PATH_MAX_LEN] = DESKTOP_PATH;
 static BOOL  gLastClickValid = FALSE;
 static ULONG gLastClickSecs = 0, gLastClickMicros = 0;
 static WORD  gLastClickX = 0, gLastClickY = 0;
+/* il primo click era sullo sfondo del desktop (valutato subito, quando il
+   Workbench e' libero: al secondo click puo' essere occupato ad aprire
+   un volume lento, es. smb2fs, e l'icona non verrebbe riconosciuta) */
+static BOOL  gLastClickOnDesktop = FALSE;
 
 struct CloseMsg
 {
@@ -173,6 +177,10 @@ static void LaunchVFM(CONST_STRPTR path)
 static volatile BOOL  gDesktopPending = FALSE;
 static volatile ULONG gDesktopPendingTicks = 0;
 static char gDesktopLaunch[PATH_MAX_LEN];
+/* tick dell'ultimo intercetto di un'icona (cassetto/volume): un doppio
+   click subito dopo era su quell'icona, non sullo sfondo */
+static volatile ULONG gIconInterceptTicks = 0;
+static volatile BOOL  gIconInterceptValid = FALSE;
 
 /* Tick (1/50 s) dall'inizio del giorno. */
 static ULONG NowTicks(void)
@@ -281,6 +289,8 @@ static struct Window *Patched_OpenWindowTagList(struct IntuitionIFace *Self,
                 {
                     IIntuition->UnlockPubScreen(NULL, scr);
                     Log("intercept '%s' (type=%lu)", full, (unsigned long)type);
+                    gIconInterceptTicks = NowTicks();
+                    gIconInterceptValid = TRUE;
                     return InterceptDrawerWindow(Self, newWindow, tagList, full);
                 }
             }
@@ -387,7 +397,16 @@ static void HandleLeftClick(const struct InputEvent *ie)
     {
         /* un terzo click non deve contare come un altro doppio click */
         gLastClickValid = FALSE;
-        if (IsDesktopBackground(scr, mx, my))
+        if (gIconInterceptValid)
+        {
+            ULONG now = NowTicks();
+            if (now >= gIconInterceptTicks && now - gIconInterceptTicks < 100)
+            {
+                Log("double-click right after an icon open: not the desktop");
+                gLastClickOnDesktop = FALSE;
+            }
+        }
+        if (gLastClickOnDesktop && IsDesktopBackground(scr, mx, my))
         {
             IIntuition->UnlockPubScreen(NULL, scr);
             /* percorso non raggiungibile (disco tolto, assign
@@ -451,6 +470,7 @@ static void HandleLeftClick(const struct InputEvent *ie)
         gLastClickMicros = micros;
         gLastClickX = mx;
         gLastClickY = my;
+        gLastClickOnDesktop = IsDesktopBackground(scr, mx, my);
     }
     IIntuition->UnlockPubScreen(NULL, scr);
 }

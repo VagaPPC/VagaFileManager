@@ -3,6 +3,16 @@
 User-visible changes are recorded here for every build.  The version in
 `VagaFileManager_version.h` is the authoritative build number.
 
+## 1.1 build 100 - 2026-11-28
+
+- Opening a drawer with a file whose name contains a colon (for example
+  "Thumbs.db:encryptable" left by Windows on a network share) no longer
+  asks to insert the volume "Thumbs.db".  Such files cannot be used
+  from AmigaOS and are now hidden and skipped when copying.
+- WB2VFM: double-clicking the icon of a slow network volume no longer
+  opens a second VFM window on RAM: as if the desktop had been clicked.
+- New 48x48 icons for VagaFileManager, WB2VFM and the VFM drawer.
+
 ## 1.1 build 99 - 2026-11-26
 
 - New AmigaGuide manual in all seven languages (Docs/<language>), opened
