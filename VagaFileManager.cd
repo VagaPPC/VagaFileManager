@@ -478,3 +478,6 @@ Info: protection bits, comment and ToolTypes (Amiga+I)
 MSG_HINT_CALCSIZE (//)
 Calculate size: size of the selected drawer or volume
 ;
+MSG_NEW_DRAWER_ICON (//)
+Create icon
+;

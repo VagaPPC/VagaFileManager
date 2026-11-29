@@ -479,3 +479,6 @@ Infos : protections, commentaire et ToolTypes (Amiga+I)
 MSG_HINT_CALCSIZE
 Calculer la taille : taille du tiroir ou du volume sélectionné
 ;
+MSG_NEW_DRAWER_ICON
+Créer une icône
+;

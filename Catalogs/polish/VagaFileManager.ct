@@ -479,3 +479,6 @@ Informacje: bity ochrony, komentarz i ToolTypes (Amiga+I)
 MSG_HINT_CALCSIZE
 Oblicz rozmiar: rozmiar zaznaczonego katalogu lub wolumenu
 ;
+MSG_NEW_DRAWER_ICON
+Utwórz ikonê
+;

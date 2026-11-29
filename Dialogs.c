@@ -1938,6 +1938,26 @@ static void AddMenuItem(struct TagItem *tags, int *n, CONST_STRPTR label,
     if (disabled) AddMenuTag(tags, n, MA_Disabled, TRUE);
 }
 
+/* Etichetta di "Nuovo > Cassetto" allungata: nel sottomenu
+   menuclass non lascia posto per la scorciatoia "Ctrl+N", che finiva
+   sopra il testo.  Resta valida finche' esistono i menu. */
+/* spazi non separabili (0xA0 in tutte le codifiche ISO-8859 dei
+   cataloghi): menuclass toglie gli spazi normali in fondo all'etichetta */
+#define NBSP_PAD "\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0"
+
+static CONST_STRPTR NewDrawerMenuLabel(BOOL ctx)
+{
+    static char label[96], ctxLabel[96];
+    /* nel menu contestuale un paio di spazi in piu' */
+    if (ctx)
+    {
+        snprintf(ctxLabel, sizeof(ctxLabel), "%s%s", LS(MSG_MENU_NEW_DRAWER), NBSP_PAD "\xA0\xA0\xA0");
+        return ctxLabel;
+    }
+    snprintf(label, sizeof(label), "%s%s", LS(MSG_MENU_NEW_DRAWER), NBSP_PAD);
+    return label;
+}
+
 static void AddMenuSeparator(struct TagItem *tags, int *n)
 {
     AddMenuTag(tags, n, NM_Item, (ULONG)ML_SEPARATOR);
@@ -1983,6 +2003,32 @@ static Object *NewMenuTree(struct TagItem *tags)
     return root;
 }
 
+/* Firma delle voci con spunta del menu (Vista, Dividi, barre): cambia
+   quando un cassetto ripristina le sue impostazioni o si passa all'altro
+   pannello.  SyncMenuState() ricostruisce il menu solo allora. */
+static ULONG gMenuStateSig = 0xFFFFFFFF;
+
+static ULONG MenuStateSig(void)
+{
+    ULONG s = (ULONG)(gIconSize & 0xFF);
+    s |= (gPanes[1].listGad != NULL ? 1UL : 0UL) << 8;
+    s |= (gPrefs.wbEmulation ? 1UL : 0UL) << 9;
+    s |= (gShowInfoFiles ? 1UL : 0UL) << 10;
+    s |= ((ULONG)gViewFilter & 3) << 11;
+    s |= ((ULONG)gSortMode & 7) << 13;
+    s |= (BarChecked(BAR_PATH)   ? 1UL : 0UL) << 16;
+    s |= (BarChecked(BAR_TOOLS)  ? 1UL : 0UL) << 17;
+    s |= (BarChecked(BAR_FILTER) ? 1UL : 0UL) << 18;
+    s |= (BarChecked(BAR_STATUS) ? 1UL : 0UL) << 19;
+    return s;
+}
+
+void SyncMenuState(void)
+{
+    if (gMenuRoot && MenuStateSig() != gMenuStateSig)
+        UpdateMenu();
+}
+
 void BuildMenu(void)
 {
     struct TagItem *tags;
@@ -2020,7 +2066,7 @@ void BuildMenu(void)
     AddMenuItem(tags, &n, LS(MSG_MENU_OPEN_WITH), MENU_OPEN_WITH, NULL, MIMG_OPEN, FALSE, FALSE, FALSE);
     AddMenuItem(tags, &n, LS(MSG_MENU_NEW), 0, NULL, MIMG_NEW, FALSE, FALSE, FALSE);
     AddMenuTag(tags, &n, NM_SubItems, SI_BEGIN);
-    AddMenuItem(tags, &n, LS(MSG_MENU_NEW_DRAWER), MENU_NEW_DRAWER, "Ctrl+N", MIMG_FOLDER, FALSE, FALSE, FALSE);
+    AddMenuItem(tags, &n, NewDrawerMenuLabel(FALSE), MENU_NEW_DRAWER, "Ctrl+N", MIMG_FOLDER, FALSE, FALSE, FALSE);
     AddMenuItem(tags, &n, LS(MSG_MENU_NEW_TEXTFILE), MENU_NEW_TEXTFILE, NULL, MIMG_SCRIPT, FALSE, FALSE, FALSE);
     AddMenuTag(tags, &n, NM_SubItems, SI_END);
     AddMenuSeparator(tags, &n);
@@ -2066,7 +2112,7 @@ void BuildMenu(void)
                 TRUE, gPrefs.wbEmulation ? TRUE : FALSE, FALSE);
     AddMenuSeparator(tags, &n);
     AddMenuItem(tags, &n, LS(MSG_MENU_SHOWINFO), MENU_VIEW_SHOWINFO, NULL, MIMG_SHOWINFO,
-                TRUE, gShowInfoFiles ? TRUE : FALSE, (gViewMode == FBVM_ICONS));
+                TRUE, gShowInfoFiles ? TRUE : FALSE, FALSE);
     AddMenuItem(tags, &n, LS(MSG_MENU_SHOW), 0, NULL, MIMG_FILTER, FALSE, FALSE, FALSE);
     AddMenuTag(tags, &n, NM_SubItems, SI_BEGIN);
     AddMenuItem(tags, &n, LS(MSG_VIEW_ICONS_ONLY), MENU_VIEW_ICONS, NULL, MIMG_ICONS,
@@ -2122,6 +2168,7 @@ void BuildMenu(void)
 
     gMenuRoot = NewMenuTree(tags);
     IExec->FreeVec(tags);
+    if (gMenuRoot) gMenuStateSig = MenuStateSig();
 }
 
 /* ---- menu contestuali (tasto destro sulla lista) ----
@@ -2236,7 +2283,7 @@ void BuildContextMenus(void)
     AddMenuTag(tags, &n, NM_Menu, (ULONG)LS(MSG_MENU_EDIT));
     AddMenuItem(tags, &n, LS(MSG_MENU_NEW), 0, NULL, MIMG_NEW, FALSE, FALSE, FALSE);
     AddMenuTag(tags, &n, NM_SubItems, SI_BEGIN);
-    AddMenuItem(tags, &n, LS(MSG_MENU_NEW_DRAWER), MENU_NEW_DRAWER, "Ctrl+N", MIMG_FOLDER, FALSE, FALSE, FALSE);
+    AddMenuItem(tags, &n, NewDrawerMenuLabel(TRUE), MENU_NEW_DRAWER, "Ctrl+N", MIMG_FOLDER, FALSE, FALSE, FALSE);
     AddMenuItem(tags, &n, LS(MSG_MENU_NEW_TEXTFILE), MENU_NEW_TEXTFILE, NULL, MIMG_SCRIPT, FALSE, FALSE, FALSE);
     AddMenuTag(tags, &n, NM_SubItems, SI_END);
     AddMenuItem(tags, &n, LS(MSG_PASTE), MENU_PASTE, "V", MIMG_PASTE, FALSE, FALSE, FALSE);

@@ -1046,9 +1046,14 @@ void DoNewDrawer(Object *listGad, Object *pathGad, Object *statusGad, struct Win
     char name[NAME_MAX_LEN];
     char path[PATH_MAX_LEN];
 
+    ULONG makeIcon = TRUE;   /* spuntata ogni volta, non si ricorda */
+    char buttons[128];
+
     if (IsRootPath(gPathBuffer)) return;
     name[0] = '\0';
-    if (!PromptString(LS(MSG_NEW_DRAWER_PROMPT), name, sizeof(name))) return;
+    snprintf(buttons, sizeof(buttons), "%s|%s", LS(MSG_BTN_OK), LS(MSG_BTN_CANCEL));
+    if (PromptDialogCheck(LS(MSG_MENU_NEW), LS(MSG_NEW_DRAWER_PROMPT), name, sizeof(name),
+                          buttons, LS(MSG_NEW_DRAWER_ICON), &makeIcon) != 1) return;
     TrimNewName(name);
     if (name[0] == '\0') return;
     if (!BuildChildPath(gPathBuffer, name, path, sizeof(path)))
@@ -1060,6 +1065,19 @@ void DoNewDrawer(Object *listGad, Object *pathGad, Object *statusGad, struct Win
     {
         ShowMessage(LS(MSG_MENU_NEW), LS(MSG_NEW_DRAWER_FAILED));
         return;
+    }
+    if (makeIcon && IIcon)
+    {
+        /* icona di sistema dei cassetti (def_drawer), senza posizione */
+        struct DiskObject *dob = IIcon->GetDefDiskObject(WBDRAWER);
+        if (dob)
+        {
+            dob->do_CurrentX = NO_ICON_POSITION;
+            dob->do_CurrentY = NO_ICON_POSITION;
+            if (!IIcon->PutDiskObject(path, dob))
+                LOGERR("new drawer: cannot save the icon of '%s'", path);
+            IIcon->FreeDiskObject(dob);
+        }
     }
     LoadPath(gPathBuffer, listGad, pathGad, statusGad, win, list);
 }

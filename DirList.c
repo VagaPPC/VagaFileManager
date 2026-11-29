@@ -289,6 +289,28 @@ BOOL HasInfoFile(CONST_STRPTR fullPath)
     return FALSE;
 }
 
+/* TRUE se la cartella contiene solo file .info (almeno uno), come
+   ENVARC:Sys con i def_*.info: senza "Mostra file .info" sembrerebbe
+   vuota, quindi la prima volta la voce si accende da sola. */
+static BOOL DirHasOnlyInfoFiles(CONST_STRPTR drawer)
+{
+    APTR ctx;
+    struct ExamineData *ed;
+    BOOL any = FALSE, other = FALSE;
+
+    if (!drawer || !drawer[0]) return FALSE;
+    ctx = IDOS->ObtainDirContextTags(EX_StringNameInput, (ULONG)drawer,
+                                     EX_DataFields, EXF_NAME, TAG_END);
+    if (!ctx) return FALSE;
+    while (!other && (ed = IDOS->ExamineDir(ctx)) != NULL)
+    {
+        if (PathIsInfo(ed->Name)) any = TRUE;
+        else other = TRUE;
+    }
+    IDOS->ReleaseDirContext(ctx);
+    return (any && !other) ? TRUE : FALSE;
+}
+
 /* TRUE se nella cartella esiste almeno un file <qualcosa>.info: serve a
    decidere se, nella vista a icone, filtrare solo i file con icona. */
 BOOL DirHasInfoFiles(CONST_STRPTR drawer)
@@ -853,9 +875,9 @@ LONG ReadDirectory(CONST_STRPTR drawer, struct List *list)
                     infoNames[nInfo][n] = '\0';
                     nInfo++;
                 }
-                /* i .info si mostrano solo nella vista a lista, e solo se
-                   l'utente ha attivato "Mostra file info" */
-                if (isInfo && (!gShowInfoFiles || gViewMode == FBVM_ICONS))
+                /* i .info si mostrano, in entrambe le viste, solo se
+                   l'utente ha attivato "Mostra file .info" */
+                if (isInfo && !gShowInfoFiles)
                     continue;
 
                 if (!EntryMatchesFilter(ed->Name)) continue;
@@ -1145,6 +1167,8 @@ void LoadPath(CONST_STRPTR path, Object *listGad, Object *pathGad, Object *statu
     {
         if (!ApplyPathPrefs(gActivePane, usePath))
         {
+            if (DirHasOnlyInfoFiles(usePath))
+                gShowInfoFiles = TRUE;
             if (gViewMode == FBVM_ICONS)
                 gViewFilter = DirHasInfoFiles(usePath) ? VIEW_FILTER_ICONS_ONLY
                                                        : VIEW_FILTER_ALL_FILES;
@@ -1209,6 +1233,65 @@ void GoForward(Object *listGad, Object *pathGad, Object *statusGad, struct Windo
     }
 }
 
+/* Avvia un file come il doppio click del Workbench: VFM lo sostituisce,
+   quindi programmi e progetti passano da C:WBRun.  OpenWorkbenchObject(),
+   chiamato da VFM, avvia il programma (o il programma predefinito di un
+   progetto) come "Background CLI" con lo stack predefinito invece che
+   con quello dell'icona e senza i suoi ToolType (SwampDefense, stack
+   1000000, andava in crash).  Senza WBRun si torna a OpenWorkbenchObject(). */
+void LaunchFile(CONST_STRPTR path)
+{
+    if (!path || !path[0]) return;
+    if (!strchr(path, '"'))
+    {
+        BPTR l = IDOS->Lock("C:WBRun", SHARED_LOCK);
+        if (l)
+        {
+            char cmd[PATH_MAX_LEN + 32];
+            BPTR in, out;
+            LONG rc = -1;
+
+            IDOS->UnLock(l);
+            snprintf(cmd, sizeof(cmd), "C:WBRun \"%s\"", path);
+            in = IDOS->Open("NIL:", MODE_OLDFILE);
+            out = IDOS->Open("NIL:", MODE_NEWFILE);
+            if (in && out)
+                rc = IDOS->SystemTags(cmd, SYS_Asynch, TRUE, SYS_Input, in,
+                                      SYS_Output, out, TAG_DONE);
+            DBG("launch '%s' via WBRun rc=%ld", path, (long)rc);
+            if (rc != -1) return;
+            /* SystemTags fallita: con SYS_Asynch i canali restano nostri */
+            if (in) IDOS->Close(in);
+            if (out) IDOS->Close(out);
+        }
+    }
+    if (WorkbenchBase && IWorkbench)
+    {
+        DBG("launch '%s' via Workbench", path);
+        IWorkbench->OpenWorkbenchObjectA((STRPTR)path, NULL);
+    }
+    else
+        LOGERR("cannot launch '%s': workbench.library not available", path);
+}
+
+/* TRUE se il Workbench sa aprire il file: un programma (anche senza
+   icona: DefIcons gli da' def_tool) o un progetto con programma
+   predefinito, dalla sua icona o da quella del suo tipo (DefIcons). */
+static BOOL WorkbenchCanOpen(CONST_STRPTR path)
+{
+    struct DiskObject *dob;
+    BOOL ok = TRUE;
+
+    if (!IIcon) return TRUE;
+    dob = IIcon->GetIconTags(path, ICONGETA_FailIfUnavailable, FALSE, TAG_DONE);
+    if (!dob) return TRUE;      /* nel dubbio decide il Workbench */
+    if (dob->do_Type == WBPROJECT &&
+        (!dob->do_DefaultTool || !dob->do_DefaultTool[0]))
+        ok = FALSE;
+    IIcon->FreeDiskObject(dob);
+    return ok;
+}
+
 /* Apre la voce selezionata.  Con newInstance TRUE un cassetto (o un
    volume nella vista radice) viene aperto in una nuova istanza di VFM;
    con FALSE si naviga nella finestra corrente.  I file vengono sempre
@@ -1240,16 +1323,16 @@ BOOL TryOpenSelected(Object *listGad, Object *pathGad, Object *statusGad, struct
 
     if (!gIsDir[index])
     {
+        /* file che il Workbench non sa aprire (nessun programma per il suo
+           tipo): si chiede con "Apri con" invece del suo errore */
+        if (!WorkbenchCanOpen(newPath))
+        {
+            DBG("'%s': no default tool, Open with", newPath);
+            DoOpenWith(win, list);
+            return TRUE;
+        }
         /* file: launch it exactly like Workbench (via its default tool) */
-        if (WorkbenchBase && IWorkbench)
-        {
-            DBG("launch '%s' via Workbench", newPath);
-            IWorkbench->OpenWorkbenchObjectA(newPath, NULL);
-        }
-        else
-        {
-            LOGERR("cannot launch '%s': workbench.library not available", newPath);
-        }
+        LaunchFile(newPath);
         return TRUE;
     }
 
@@ -1326,11 +1409,8 @@ BOOL OpenSelectedEntries(Object *listGad, Object *pathGad, Object *statusGad, st
             DBG("open drawer '%s' in a new instance", newPath);
             LaunchInstance(newPath, TRUE);
         }
-        else if (WorkbenchBase && IWorkbench)
-        {
-            DBG("launch '%s' via Workbench", newPath);
-            IWorkbench->OpenWorkbenchObjectA(newPath, NULL);
-        }
+        else
+            LaunchFile(newPath);
     }
     return TRUE;
 }

@@ -3,6 +3,25 @@
 User-visible changes are recorded here for every build.  The version in
 `VagaFileManager_version.h` is the authoritative build number.
 
+## 1.1 build 103 - 2026-11-29
+
+- Programs and files opened from VFM start like a double-click on the
+  Workbench (through C:WBRun), with the stack and ToolTypes of their
+  icon.  Games that need a big stack, like SwampDefense, no longer
+  crash (or keep the CPU at 100%) when started from VFM.
+- Double-clicking a file that the system cannot open (no program for
+  its type) shows Open with... instead of an error.
+- New drawer: the window has a Create icon checkbox, on by default,
+  which saves the standard drawer icon next to the new drawer.
+- Show .info files can be used in icon view too.  A drawer that holds
+  only .info files opens with Show .info files turned on the first
+  time.
+- The ticks in the View menu (Show .info files, icon size, sorting,
+  filter, bars) now always match the drawer and pane in use.
+- Dropping files on a Shell types the path almost at once.
+- The Drawer item in the New menu is wider: its Ctrl+N shortcut no
+  longer covers the text.
+
 ## 1.1 build 100 - 2026-11-28
 
 - Opening a drawer with a file whose name contains a colon (for example

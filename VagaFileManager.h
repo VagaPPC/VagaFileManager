@@ -490,6 +490,7 @@ uint32 ListIconRenderHook(struct Hook *hook, struct Node *node, struct LBDrawMsg
 uint32 SortCompareHook(struct Hook *hook, APTR obj, struct LBSortMsg *msg);
 BOOL HasInfoFile(CONST_STRPTR fullPath);
 BOOL DirHasInfoFiles(CONST_STRPTR drawer);
+void LaunchFile(CONST_STRPTR path);
 BOOL BuildChildPath(CONST_STRPTR currentPath, CONST_STRPTR name, STRPTR outPath, ULONG outSize);
 BOOL GetParentPath(CONST_STRPTR currentPath, STRPTR outPath, ULONG outSize);
 BOOL IsDirectoryPath(CONST_STRPTR path);
@@ -644,6 +645,7 @@ Object *MakeIconButton(ULONG id, Object *img, Object *imgSel, CONST_STRPTR hint)
 /* ---- Menu, segnalibri e preferenze ---- */
 void BuildMenu(void);
 void UpdateMenu(void);
+void SyncMenuState(void);
 void BuildContextMenus(void);
 void DoOpenWith(struct Window *win, struct List *list);   /* OpenWith.c */
 void FreeContextMenus(void);

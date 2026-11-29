@@ -984,7 +984,9 @@ static BOOL TypeTextIntoWindow(CONST_STRPTR text)
 
         AddRawKey(code, qual);
         AddRawKey((UWORD)(code | IECODE_UP_PREFIX), qual);
-        IDOS->Delay(1);
+        /* una breve pausa ogni 32 tasti invece che dopo ognuno: il
+           percorso compare quasi subito, senza riempire la coda */
+        if ((i & 31) == 31) IDOS->Delay(1);
     }
 
     IDOS->Delay(3);

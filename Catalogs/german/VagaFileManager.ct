@@ -479,3 +479,6 @@ Info: Schutzbits, Kommentar und ToolTypes (Amiga+I)
 MSG_HINT_CALCSIZE
 Größe berechnen: Größe der ausgewählten Schublade oder des Laufwerks
 ;
+MSG_NEW_DRAWER_ICON
+Icon erzeugen
+;

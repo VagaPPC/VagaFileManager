@@ -479,3 +479,6 @@ Informazioni: protezioni, commento e ToolType (Amiga+I)
 MSG_HINT_CALCSIZE
 Calcola dimensione: dimensione del cassetto o volume selezionato
 ;
+MSG_NEW_DRAWER_ICON
+Crea icona
+;

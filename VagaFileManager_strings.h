@@ -200,6 +200,7 @@
 #define MSG_HINT_PASTE 156
 #define MSG_HINT_INFO 157
 #define MSG_HINT_CALCSIZE 158
+#define MSG_NEW_DRAWER_ICON 159
 
 #endif /* CATCOMP_NUMBERS */
 
@@ -368,6 +369,7 @@
 #define MSG_HINT_PASTE_STR "Paste: put the copied or cut items here (Amiga+V)"
 #define MSG_HINT_INFO_STR "Info: protection bits, comment and ToolTypes (Amiga+I)"
 #define MSG_HINT_CALCSIZE_STR "Calculate size: size of the selected drawer or volume"
+#define MSG_NEW_DRAWER_ICON_STR "Create icon"
 
 #endif /* CATCOMP_STRINGS */
 
@@ -544,6 +546,7 @@ STATIC CONST struct CatCompArrayType CatCompArray[] =
     {MSG_HINT_PASTE,(CONST_STRPTR)MSG_HINT_PASTE_STR},
     {MSG_HINT_INFO,(CONST_STRPTR)MSG_HINT_INFO_STR},
     {MSG_HINT_CALCSIZE,(CONST_STRPTR)MSG_HINT_CALCSIZE_STR},
+    {MSG_NEW_DRAWER_ICON,(CONST_STRPTR)MSG_NEW_DRAWER_ICON_STR},
 };
 
 #endif /* CATCOMP_ARRAY */
@@ -874,6 +877,8 @@ STATIC CONST UBYTE CatCompBlock[] =
     MSG_HINT_INFO_STR "\x00\x00"
     "\x00\x00\x00\x9E\x00\x36"
     MSG_HINT_CALCSIZE_STR "\x00"
+    "\x00\x00\x00\x9F\x00\x0C"
+    MSG_NEW_DRAWER_ICON_STR "\x00"
 };
 
 #endif /* CATCOMP_BLOCK */

@@ -2063,7 +2063,7 @@ BOOL RevealPath(CONST_STRPTR path, struct Window *win)
     {
         ULONG tl = targetName ? strlen(targetName) : 0;
         BOOL isInfo = (tl > 5 && IUtility->Stricmp(targetName + tl - 5, ".info") == 0) ? TRUE : FALSE;
-        BOOL infoHidden = (isInfo && (!gShowInfoFiles || gViewMode == FBVM_ICONS)) ? TRUE : FALSE;
+        BOOL infoHidden = (isInfo && !gShowInfoFiles) ? TRUE : FALSE;
 
     if (!selected && (pn->filterBuffer[0] || gViewFilter == VIEW_FILTER_ICONS_ONLY || infoHidden))
     {
@@ -2074,8 +2074,6 @@ BOOL RevealPath(CONST_STRPTR path, struct Window *win)
         if (infoHidden)
         {
             gShowInfoFiles = TRUE;
-            /* LoadPath applica gViewMode al gadget */
-            if (gViewMode == FBVM_ICONS) gViewMode = FBVM_DETAILS;
         }
         LoadPath(parent, pn->listGad, pn->pathGad, pn->statusGad, win, &pn->fileList);
         selected = SelectEntryByName(pn->listGad, win, &pn->fileList, targetName);
@@ -2198,8 +2196,8 @@ static void ExecuteRexxCommand(struct RexxMsg *msg, int gp, struct Window *win)
             {
                 if (IsDirectoryPath(full))
                     NavigateTo(full, listGad, pathGad, statusGad, win, fl);
-                else if (IWorkbench)
-                    IWorkbench->OpenWorkbenchObjectA(full, NULL);
+                else
+                    LaunchFile(full);
             }
         }
     }
@@ -3441,6 +3439,30 @@ static void HandleRawKey(ULONG key, struct Window *win)
 /* ===== Punto di ingresso =====
    Apre le librerie, crea finestra e pannelli, poi gestisce il ciclo degli
    eventi fino alla chiusura. */
+/* Canali NIL: aperti da EnsureStdIO() (0 = non aperti da noi). */
+static BPTR gNilIn = 0, gNilOut = 0, gNilErr = 0;
+
+/* Avviato da WB2VFM o da un'altra istanza VFM non ha input/output
+   (SYS_Input/SYS_Output 0).  I programmi lanciati da VFM li ereditano:
+   un gioco newlib (SwampDefense) andava in crash o restava al 100% di
+   CPU.  Come fa il Workbench, si usa NIL:. */
+static void EnsureStdIO(void)
+{
+    if (!IDOS->Input() && (gNilIn = IDOS->Open("NIL:", MODE_OLDFILE)) != 0)
+        IDOS->SelectInput(gNilIn);
+    if (!IDOS->Output() && (gNilOut = IDOS->Open("NIL:", MODE_NEWFILE)) != 0)
+        IDOS->SelectOutput(gNilOut);
+    if (!IDOS->ErrorOutput() && (gNilErr = IDOS->Open("NIL:", MODE_NEWFILE)) != 0)
+        IDOS->SelectErrorOutput(gNilErr);
+}
+
+static void FreeStdIO(void)
+{
+    if (gNilErr) { IDOS->SelectErrorOutput(0); IDOS->Close(gNilErr); gNilErr = 0; }
+    if (gNilOut) { IDOS->SelectOutput(0); IDOS->Close(gNilOut); gNilOut = 0; }
+    if (gNilIn)  { IDOS->SelectInput(0);  IDOS->Close(gNilIn);  gNilIn = 0; }
+}
+
 int main(int argc, char **argv)
 {
     struct Window *windows[WID_LAST];
@@ -3467,6 +3489,7 @@ int main(int argc, char **argv)
         return port ? 0 : 1;
     }
 
+    EnsureStdIO();
     windows[WID_MAIN] = NULL; objects[OID_MAIN] = NULL;
     gActivePane = 0;
     memset(gPanes, 0, sizeof(gPanes));
@@ -3560,6 +3583,7 @@ int main(int argc, char **argv)
         if (gLoc.li_ILocale && gLoc.li_Catalog) gLoc.li_ILocale->CloseCatalog(gLoc.li_Catalog);
         if (gLocale) { IExec->DropInterface((struct Interface *)gLocale); gLocale = NULL; }
         if (gLocaleBase) { IExec->CloseLibrary(gLocaleBase); gLocaleBase = NULL; }
+        FreeStdIO();
         return RETURN_FAIL;
     }
     snprintf(gDropPortName, sizeof(gDropPortName), "VFM_Drop_%08lx", (unsigned long)(ULONG)IExec->FindTask(NULL));
@@ -3731,6 +3755,8 @@ int main(int argc, char **argv)
                         if (gPanes[p].notifyPort)
                             notifyBits |= 1UL << gPanes[p].notifyPort->mp_SigBit;
 
+                    /* spunte del menu allineate al cassetto/pannello attivo */
+                    SyncMenuState();
                     wait = IExec->Wait(winSig | appSig | notifyBits | rexxSig |
                                        dragSig | appDropSig | sessionSig | refreshSig |
                                        SIGBREAKF_CTRL_C);
@@ -4396,5 +4422,6 @@ int main(int argc, char **argv)
     FreePaneArrays(0);
     FreePaneArrays(1);
     if (gPathPrefs) { IExec->FreeVec(gPathPrefs); gPathPrefs = NULL; }
+    FreeStdIO();
     return RETURN_OK;
 }

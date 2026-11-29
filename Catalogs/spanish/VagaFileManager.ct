@@ -479,3 +479,6 @@ Información: protecciones, comentario y ToolTypes (Amiga+I)
 MSG_HINT_CALCSIZE
 Calcular tamaño: tamaño del cajón o volumen seleccionado
 ;
+MSG_NEW_DRAWER_ICON
+Crear icono
+;
