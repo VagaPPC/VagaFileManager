@@ -1,6 +1,6 @@
 VagaFileManager (AmigaOS 4.1, ReAction)
 
-Version 1.1 build 100 (28.11.2026)
+Version 1.2 build 105 (29.11.2026)
 
 A modernization project for AmigaOS 4.1.
 
