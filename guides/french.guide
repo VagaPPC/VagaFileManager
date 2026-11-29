@@ -259,17 +259,19 @@ Pour écrire vos propres plugins, lisez Docs/Developer.guide (en anglais).
 
 Les plugins Mount cherchent les ordinateurs de votre réseau local, demandent seulement ce qui est nécessaire, montent le partage et l'ouvrent dans VFM.  S'il manque un handler, ils le signalent et indiquent où le télécharger.  Chaque plugin fonctionne seul.
 
+D'abord, chaque plugin liste les fichiers de montage déjà enregistrés dans SYS:Storage/DOSDrivers qui utilisent son handler (MountFTP : les sites déjà dans la liste de SFTPHandler).  @{b}Mount@{ub} ouvre celui que vous choisissez, en le montant si nécessaire ; @{b}Search...@{ub} cherche les serveurs comme décrit ci-dessous.  Si rien n'est enregistré, la recherche commence tout de suite.
+
 @{b}MountSamba@{ub} : un dossier partagé d'un PC Windows, d'un NAS ou d'un serveur Samba (SMB2/3).  Nécessite smb2-handler (smb2fs) et filesysbox.library 54.4 ou ultérieure.
 
-- Choisissez le serveur (trouvé par NetBIOS, ou tapé), puis le partage, puis tapez l'utilisateur et le mot de passe.
+- Choisissez le serveur (trouvé par NetBIOS, ou tapé), puis le partage.  L'utilisateur et le mot de passe sont demandés avant seulement si le serveur les exige pour montrer ses partages ; sinon vous les tapez dans le formulaire ci-dessous.
 
-- Un formulaire déjà rempli résume tout et demande où garder le fichier de montage : temporaire (T:), DEVS:DOSDrivers ou SYS:Storage/DOSDrivers.  Un fichier enregistré contient le mot de passe en clair.
+- Un formulaire déjà rempli résume tout et demande où garder le fichier de montage : SYS:Storage/DOSDrivers (par défaut : gardé et proposé la fois suivante), DEVS:DOSDrivers (monté aussi à chaque démarrage) ou temporaire (T:).  Un fichier enregistré contient le mot de passe en clair.
 
 - Le périphérique prend le nom du partage, par exemple Archivio:.
 
 @{b}MountSSH@{ub} : les fichiers d'un serveur SSH (SFTP), avec ssh2-handler (Enhancer Software ; nécessite AmiSSL).  Il liste les ordinateurs dont le port SSH est ouvert.  Le formulaire demande l'utilisateur, le mot de passe, le fichier de clé, le dossier distant (/ par défaut ; ~ est le dossier personnel de l'utilisateur) et la lecture seule.  Avec un mot de passe vide, le handler le demande à la connexion.  Le volume s'appelle serveur-utilisateur, par exemple basebianca-vagappc.
 
-@{b}MountFTP@{ub} : un site FTP ou SFTP avec SFTPHandler (nécessite filesysbox.library 54.8, clib4.library et, pour SFTP, AmiSSL).  Le site est ajouté à la liste de SFTPHandler (ENV:SFTPHandler/sites.xml) sans toucher aux autres, et VFM ouvre SFTP:<site>.  L'option "Keep the site after a restart" l'enregistre aussi dans ENVARC:.
+@{b}MountFTP@{ub} : un site FTP ou SFTP avec SFTPHandler (nécessite filesysbox.library 54.8, clib4.library et, pour SFTP, AmiSSL).  Le site est ajouté à la liste de SFTPHandler (ENV:SFTPHandler/sites.xml) sans toucher aux autres, et VFM ouvre SFTP:<site>.  Save : SYS:Storage (par défaut) enregistre le site aussi dans ENVARC:, DEVS: monte en plus SFTP: à chaque démarrage, Temporary le garde seulement jusqu'au redémarrage.
 
 @{b}MountNFS@{ub} : un export NFS.  Il liste les serveurs dont le port NFS est ouvert et leurs exports.  Il faut un nfs-handler qui fonctionne sous AmigaOS 4 : celui d'Aminet (comm/net/nfs-handler_rs) est pour 68k et ne fonctionne pas.
 

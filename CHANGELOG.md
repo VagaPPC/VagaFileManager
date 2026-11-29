@@ -21,6 +21,18 @@ User-visible changes are recorded here for every build.  The version in
 - Dropping files on a Shell types the path almost at once.
 - The Drawer item in the New menu is wider: its Ctrl+N shortcut no
   longer covers the text.
+- Mount plugins: the first window lists the connections already saved
+  in SYS:Storage/DOSDrivers that use the same handler (MountFTP: the
+  sites already in the SFTPHandler list).  Mount opens the chosen one,
+  Search... looks for servers as before; with nothing saved the search
+  starts at once.
+- Mount plugins: the final form saves in SYS:Storage by default, in
+  DEVS: to mount it at every restart, or only until the next restart.
+  MountFTP uses the same choice instead of "Keep the site after a
+  restart".
+- MountSamba no longer asks user and password twice: they are typed in
+  the final form (or before the share list, if the server wants them).
+- 64x64 icons for VagaFileManager, WB2VFM and the VFM drawer.
 
 ## 1.1 build 100 - 2026-11-28
 

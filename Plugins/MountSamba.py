@@ -18,7 +18,6 @@
 #         445, NTLMv2, or anonymously first) and lists its disk shares
 #         through the srvsvc pipe (DCE/RPC NetrShareEnum); if the server
 #         wants a login, user and password are asked before the list;
-#      c. user and password for the mount;
 #   3. shows one VFM form (FORM command), already filled in, to check
 #      host, share, user, password, read only, guest and where to save;
 #      its Browse... button starts step 2 again;
@@ -35,6 +34,11 @@
 # smb2-handler Startup template (from its README):
 #   URL/A,USER,PASSWORD,VOLUME,READONLY/S,NOPASSWORDREQ/S
 # URL: smb://[<domain>;][<user>[:<password>]@]<host>[:<port>]/<share>/<path>
+#
+# First window: the DOSDrivers in SYS:Storage/DOSDrivers that use the
+# same handler, with Mount (mounts it, or just opens it if the device
+# is there already), Search... (the steps above) and Cancel; without
+# stored DOSDrivers the search starts at once.
 #
 # The plugin is complete by itself: the channel, log and message helpers
 # are the same as in Grep.py.  It receives the usual arguments (see
@@ -236,7 +240,10 @@ TITLE = 'MountSamba'
 
 
 HANDLER = 'L:smb2-handler'
-SAVE_CHOICES = ['No', 'DEVS:DOSDrivers', 'SYS:Storage/DOSDrivers']
+# Save: SYS:Storage (default: kept, listed in the first window), DEVS:
+# (also mounted at every restart) or a temporary mount in T:.
+SAVE_CHOICES = ['SYS:Storage/DOSDrivers', 'DEVS:DOSDrivers (at restart)',
+                'Temporary (T:)']
 CONNECT_TIMEOUT = 120      # seconds: the handler may ask for a password
 TEMP_DRAWER = 'T:MountSamba'
 
@@ -1274,10 +1281,10 @@ def dosdriver_path(values, name):
         choice = int(values.get('save', '0'))
     except ValueError:
         choice = 0
+    if choice == 0:
+        return os.path.join('SYS:Storage/DOSDrivers', name), True
     if choice == 1:
         return os.path.join('DEVS:DOSDrivers', name), True
-    if choice == 2:
-        return os.path.join('SYS:Storage/DOSDrivers', name), True
     # A DOSDriver takes the device name from its file name, so the
     # temporary one goes in its own drawer with exactly that name.
     return os.path.join(TEMP_DRAWER, name), False
@@ -1541,8 +1548,10 @@ def pick_share(host, login):
 
 
 def browse(values):
-    """Browse...: server, then share, then user and password.  Returns
-    the new host, share, user, password and guest, or None."""
+    """Browse...: server, then share.  Returns the new host, share, user,
+    password and guest, or None.  User and password are asked here only
+    if the server wants them to list its shares; otherwise they are typed
+    in the final form."""
     host = pick_server()
     if not host:
         return None
@@ -1553,13 +1562,158 @@ def browse(values):
     if picked is None:
         return None
     share, login, asked = picked
-    if not asked:
-        login = ask_login(host, login, 'User and password for the mount.')
-        if login is None:
-            return None
     found = {'host': host, 'share': share}
     found.update(login)
     return found
+
+
+# ===== Stored DOSDrivers (first window) =====
+# The same code is in MountSamba.py, MountSSH.py and MountNFS.py.
+
+STORED_DRAWER = 'SYS:Storage/DOSDrivers'
+SEARCH = 'search'
+
+
+def handler_file(handler):
+    """'L:smb2-handler' -> 'smb2-handler' (to compare Handler lines)."""
+    return handler.strip().strip('"').split(':')[-1].split('/')[-1].lower()
+
+
+def stored_dosdrivers():
+    """The DOSDrivers in SYS:Storage/DOSDrivers that use HANDLER: a list
+    of (device name, path, Startup line), sorted by name."""
+    found = []
+    try:
+        names = os.listdir(STORED_DRAWER)
+    except OSError:
+        return found
+    names.sort(key=lambda n: n.lower())
+    want = handler_file(HANDLER)
+    for name in names:
+        if name.lower().endswith('.info'):
+            continue
+        path = os.path.join(STORED_DRAWER, name)
+        if os.path.isdir(path):
+            continue
+        handler = ''
+        startup = ''
+        for line in read_text(path).splitlines():
+            parts = line.split('=', 1)
+            if len(parts) != 2:
+                continue
+            key = parts[0].strip().lower()
+            if key == 'handler':
+                handler = parts[1].strip()
+            elif key == 'startup':
+                startup = parts[1].strip().strip('"')
+        if handler and handler_file(handler) == want:
+            found.append((name, path, startup))
+    return found
+
+
+def stored_summary(startup):
+    """What to show of a Startup line: the server (and share or export),
+    never user and password."""
+    words = startup.split()
+    if not words:
+        return ''
+    first = words[0]
+    if '://' in first:
+        first = first.split('://', 1)[1]
+    if '@' in first:
+        first = first.rsplit('@', 1)[1]
+    if len(words) > 1 and words[1].startswith('/'):
+        first += ' ' + words[1]          # NFS: server and export
+    return first
+
+
+def pick_stored():
+    """First window: the stored DOSDrivers of this handler.  Returns
+    (name, path) to open, SEARCH to look for servers, or None.  Without
+    stored DOSDrivers the search starts at once."""
+    stored = stored_dosdrivers()
+    log('stored DOSDrivers: %s' % ', '.join([s[0] for s in stored]))
+    if not stored:
+        return SEARCH
+    labels = []
+    for name, path, startup in stored:
+        label = name
+        if device_in_use(name):
+            label += ' (mounted)'
+        summary = stored_summary(startup)
+        if summary:
+            label += ' - ' + summary
+        labels.append(label)
+    index = choose_stored('Stored in ' + STORED_DRAWER, labels,
+                          'Mount a stored one, or Search... the network.')
+    if index is None or index == SEARCH:
+        return index
+    return stored[index][0], stored[index][1]
+
+
+def open_stored(name, path):
+    """Mount a stored DOSDriver (unless its device is there already),
+    check that it answers and open it in the VFM pane."""
+    if not device_in_use(name):
+        rc = run_command('C:Mount >%s "%s"' % (CHECK_OUT, path))
+        output = read_text(CHECK_OUT)
+        remove_files(CHECK_OUT)
+        if rc != 0:
+            log('mount %s failed, rc %s, DOSDriver %s, output: %s'
+                % (name, rc, path, output), True)
+            text = 'Mount %s: failed (return code %s).' % (name, rc)
+            if output:
+                text += '\n\n' + output
+            message(text)
+            return
+    reason = wait_share(name)
+    if reason is not None:
+        log('%s: does not answer (%s), DOSDriver %s' % (name, reason, path), True)
+        message('%s: does not answer:\n%s\n\n'
+                'Check the DOSDriver %s.' % (name, reason, path))
+        return
+    log('opened stored %s:' % name)
+    send_channel('CD %s:' % name)
+
+
+def choose_stored(title, labels, info):
+    """The first window: the stored entries with Mount, Search... and
+    Cancel.  Returns the index of the entry, SEARCH or None (cancel).
+    Like choose(), longer lists come in pages."""
+    page = 0
+    pages = (len(labels) + CHOICES_PER_PAGE - 1) // CHOICES_PER_PAGE
+    while True:
+        first = page * CHOICES_PER_PAGE
+        items = [choice_label(t) for t in labels[first:first + CHOICES_PER_PAGE]]
+        more = page + 1 < pages
+        if more:
+            items.append('More...')
+        text = info
+        if pages > 1:
+            text = '%s (page %d of %d)' % (info, page + 1, pages)
+        values = run_form([
+            'TITLE ' + title,
+            'FIELD pick|CHOICE|Choose:|%s|0' % ';'.join(items),
+            'INFO ' + text,
+            'BUTTONS Mount|Search...|Cancel',
+        ])
+        if values is None:
+            return None
+        button = values.get('BUTTON')
+        if button == '2':
+            return SEARCH
+        if button != '1':
+            return None
+        try:
+            index = int(values.get('pick', '0'))
+        except ValueError:
+            index = 0
+        if more and index == len(items) - 1:
+            page += 1
+            continue
+        if 0 <= index < len(items):
+            return first + index
+        return None
 
 
 # ===== Main =====
@@ -1571,6 +1725,16 @@ def main():
         message('The plugin command channel is not available.')
         return
     if not check_requirements():
+        return
+
+    # First the DOSDrivers stored in SYS:Storage/DOSDrivers with this
+    # handler; Search... looks for servers on the network.
+    stored = pick_stored()
+    if stored is None:
+        log('cancelled')
+        return
+    if stored != SEARCH:
+        open_stored(stored[0], stored[1])
         return
 
     # Browse first: server, share, user and password.  The form comes at

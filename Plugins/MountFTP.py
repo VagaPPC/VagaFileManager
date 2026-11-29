@@ -17,10 +17,11 @@
 #      NetBIOS), the protocol and the server version; a name can also be
 #      typed;
 #   3. shows one form, already filled in: site name, protocol, server,
-#      port, user, password, start folder, key file and "keep the site";
+#      port, user, password, start folder, key file and where to save
+#      (SYS:Storage by default, DEVS: to mount SFTP: at restart, temporary);
 #      Browse... chooses the server again;
-#   4. adds the site to ENV:SFTPHandler/sites.xml (and ENVARC: to keep it
-#      after a restart), written as sftphprefs writes it, the other sites
+#   4. adds the site to ENV:SFTPHandler/sites.xml (and ENVARC: unless it is
+#      temporary), written as sftphprefs writes it, the other sites
 #      untouched; mounts SFTP: if it is not mounted (with the DOSDriver of
 #      SFTPHandler, or a temporary one like it);
 #   5. checks that SFTP:<site> answers and opens it in the VFM pane.
@@ -29,6 +30,10 @@
 # sites.xml again by itself within a second: no DOSDriver per server.
 # With an empty password sftp-handler asks it when it connects.  A saved
 # password is kept in plain text in sites.xml, as sftphprefs does.
+#
+# First window: the sites already in sites.xml, with Mount (opens
+# SFTP:<site>), Search... (the steps above) and Cancel; without stored
+# sites the search starts at once.
 #
 # The plugin is complete by itself: the form, chooser, mount check and
 # network helpers are the same code as in the other Mount plugins.
@@ -225,7 +230,11 @@ def progress_close():
 # ----- from MountSamba.py -----
 
 
-SAVE_CHOICES = ['No', 'DEVS:DOSDrivers', 'SYS:Storage/DOSDrivers']
+# Save: SYS:Storage (default: the site stays in ENVARC:sites.xml and is
+# listed in the first window), DEVS: (the same, and SFTP: is mounted at
+# every restart) or temporary (ENV: only).
+SAVE_CHOICES = ['SYS:Storage (keep the site)', 'DEVS: (SFTP: at restart)',
+                'Temporary']
 
 
 CONNECT_TIMEOUT = 120      # seconds: the handler may ask for a password
@@ -585,6 +594,11 @@ TITLE = 'MountFTP'
 HANDLER = 'L:sftp-handler'
 HANDLER_URL = 'https://os4depot.net/?function=showfile&file=driver/handler/sftphandler.lha'
 DEVICE = 'SFTP'
+SFTP_DOSDRIVER = ('Handler   = %s\n'
+                  'StackSize = 262144\n'
+                  'Priority  = 5\n'
+                  'GlobVec   = -1\n'
+                  'Activate  = 1\n' % HANDLER)
 DOSDRIVERS = ['DEVS:DOSDrivers/SFTP', 'SYS:Storage/DOSDrivers/SFTP']
 TEMP_DRAWER = 'T:MountFTP'
 SITES = 'SFTPHandler/sites.xml'           # in ENV: and ENVARC:
@@ -600,7 +614,7 @@ TYPE_NAME = 'Type a name or address...'
 
 DEFAULTS = {'host': '', 'netbios': '', 'nbhost': '', 'protocol': '0',
             'port': '22', 'user': '', 'folder': '/', 'keyfile': '',
-            'site': '', 'proposed': '', 'keep': '0'}
+            'site': '', 'proposed': '', 'save': '0'}
 
 
 # ===== Requirements =====
@@ -901,7 +915,7 @@ def ask_parameters(current, password):
         'FIELD password|PASSWORD|Password:|%s' % clean(password),
         'FIELD folder|TEXT|Start folder:|%s' % clean(current['folder']),
         'FIELD keyfile|FILE|Key file:|%s' % clean(current['keyfile']),
-        'FIELD keep|CHECK|Keep the site after a restart|%s' % current['keep'],
+        'FIELD save|CHOICE|Save:|%s|%s' % (';'.join(SAVE_CHOICES), current['save']),
         'INFO Opened as SFTP:<site name>.  Empty user: anonymous FTP.',
         'INFO Empty password: sftp-handler asks it when it connects.',
         'INFO Key file: SFTP only.  The password is saved in plain text.',
@@ -1086,8 +1100,12 @@ def save_site(values):
     """Add (or replace) the site in ENV: and, to keep it, in ENVARC:.
     Returns an error text or None."""
     entry = site_entry(values)
+    try:
+        choice = int(values.get('save', '0'))
+    except ValueError:
+        choice = 0
     targets = ['ENV:' + SITES]
-    if values.get('keep') == '1':
+    if choice in (0, 1):
         targets.append('ENVARC:' + SITES)
     for path in targets:
         sites = read_sites(path)
@@ -1100,6 +1118,34 @@ def save_site(values):
         if not write_sites(path, sites):
             return 'Cannot write ' + path
         log('site %r written to %s' % (entry['name'], path))
+    if choice == 1:
+        return boot_dosdriver()
+    return None
+
+
+def boot_dosdriver():
+    """DEVS: choice: SFTP: mounted at every restart.  Copies the DOSDriver
+    of SFTPHandler from SYS:Storage/DOSDrivers (or writes one like it) to
+    DEVS:DOSDrivers.  Returns an error text or None."""
+    target = DOSDRIVERS[0]              # DEVS:DOSDrivers/SFTP
+    if os.path.exists(target):
+        return None
+    source = DOSDRIVERS[1]              # SYS:Storage/DOSDrivers/SFTP
+    if os.path.exists(source):
+        rc = run_command('C:Copy >NIL: "%s" TO "%s" CLONE' % (source, target))
+        if rc != 0:
+            return 'Cannot copy %s to %s.' % (source, target)
+        if os.path.exists(source + '.info'):
+            run_command('C:Copy >NIL: "%s.info" TO "%s.info" CLONE' % (source, target))
+    else:
+        try:
+            f = open(target, 'w')
+            f.write(SFTP_DOSDRIVER)
+            f.close()
+        except IOError:
+            return 'Cannot write the DOSDriver:\n' + target
+        copy_icon(target)
+    log('SFTP: DOSDriver in ' + target)
     return None
 
 
@@ -1128,11 +1174,7 @@ def mount_device():
         path = os.path.join(TEMP_DRAWER, DEVICE)
         try:
             f = open(path, 'w')
-            f.write('Handler   = %s\n'
-                    'StackSize = 262144\n'
-                    'Priority  = 5\n'
-                    'GlobVec   = -1\n'
-                    'Activate  = 1\n' % HANDLER)
+            f.write(SFTP_DOSDRIVER)
             f.close()
         except IOError:
             return 'Cannot write the DOSDriver:\n' + path
@@ -1150,6 +1192,102 @@ def mount_device():
     return None
 
 
+# ===== Stored sites (first window) =====
+
+SEARCH = 'search'
+
+
+def stored_sites():
+    """The sites already in sites.xml (ENV:, or ENVARC: if ENV: has not
+    got it yet), sorted by name."""
+    sites = read_sites('ENV:' + SITES)
+    if sites is None:
+        sites = read_sites('ENVARC:' + SITES)
+    if not sites:
+        return []
+    sites.sort(key=lambda s: s.get('name', '').lower())
+    return sites
+
+
+def pick_stored():
+    """First window: the sites of sites.xml.  Returns the site name to
+    open, SEARCH to look for servers, or None.  Without stored sites the
+    search starts at once."""
+    sites = stored_sites()
+    log('stored sites: %s' % ', '.join([s.get('name', '') for s in sites]))
+    if not sites:
+        return SEARCH
+    labels = []
+    for site in sites:
+        label = site.get('name', '')
+        host = site.get('host', '')
+        if host:
+            label += ' - %s %s' % (site.get('protocol', '').upper(), host)
+        labels.append(label)
+    index = choose_stored('Stored sites of SFTPHandler', labels,
+                          'Open a stored site, or Search... the network.')
+    if index is None or index == SEARCH:
+        return index
+    return sites[index]['name']
+
+
+def open_stored(site):
+    """Mount SFTP: if needed, check that SFTP:<site> answers and open it."""
+    error = mount_device()
+    if error is not None:
+        message(error)
+        return
+    path = '%s:%s' % (DEVICE, site)
+    reason = wait_path(path)
+    if reason is not None:
+        log('%s does not answer (%s)' % (path, reason), True)
+        message('%s does not answer:\n%s\n\n'
+                'Check the site with sftphprefs or Search... again.' % (path, reason))
+        return
+    log('opened stored ' + path)
+    send_channel('CD ' + path)
+
+
+def choose_stored(title, labels, info):
+    """The first window: the stored entries with Mount, Search... and
+    Cancel.  Returns the index of the entry, SEARCH or None (cancel).
+    Like choose(), longer lists come in pages."""
+    page = 0
+    pages = (len(labels) + CHOICES_PER_PAGE - 1) // CHOICES_PER_PAGE
+    while True:
+        first = page * CHOICES_PER_PAGE
+        items = [choice_label(t) for t in labels[first:first + CHOICES_PER_PAGE]]
+        more = page + 1 < pages
+        if more:
+            items.append('More...')
+        text = info
+        if pages > 1:
+            text = '%s (page %d of %d)' % (info, page + 1, pages)
+        values = run_form([
+            'TITLE ' + title,
+            'FIELD pick|CHOICE|Choose:|%s|0' % ';'.join(items),
+            'INFO ' + text,
+            'BUTTONS Mount|Search...|Cancel',
+        ])
+        if values is None:
+            return None
+        button = values.get('BUTTON')
+        if button == '2':
+            return SEARCH
+        if button != '1':
+            return None
+        try:
+            index = int(values.get('pick', '0'))
+        except ValueError:
+            index = 0
+        if more and index == len(items) - 1:
+            page += 1
+            continue
+        if 0 <= index < len(items):
+            return first + index
+        return None
+
+
 # ===== Main =====
 
 def main():
@@ -1159,6 +1297,15 @@ def main():
         message('The plugin command channel is not available.')
         return
     if not check_requirements():
+        return
+
+    # First the sites already stored; Search... looks for servers.
+    stored = pick_stored()
+    if stored is None:
+        log('cancelled')
+        return
+    if stored != SEARCH:
+        open_stored(stored)
         return
 
     current = browse(dict(DEFAULTS))

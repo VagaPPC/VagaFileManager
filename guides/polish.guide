@@ -259,17 +259,19 @@ Aby pisać własne wtyczki, przeczytaj Docs/Developer.guide (po angielsku).
 
 Wtyczki Mount szukają komputerów w sieci lokalnej, pytają tylko o to, co potrzebne, montują zasób i otwierają go w VFM.  Jeśli brakuje handlera, informują o tym i pokazują, skąd go pobrać.  Każda wtyczka działa samodzielnie.
 
+Najpierw każda wtyczka pokazuje pliki montowania zapisane już w SYS:Storage/DOSDrivers, które używają jej handlera (MountFTP: serwisy, które są już na liście SFTPHandler).  @{b}Mount@{ub} otwiera wybrany i w razie potrzeby go montuje; @{b}Search...@{ub} szuka serwerów, jak opisano poniżej.  Jeśli nic nie jest zapisane, wyszukiwanie zaczyna się od razu.
+
 @{b}MountSamba@{ub}: udostępniony folder komputera z Windows, serwera NAS lub serwera Samba (SMB2/3).  Wymaga smb2-handler (smb2fs) i filesysbox.library 54.4 lub nowszej.
 
-- Wybierz serwer (znaleziony przez NetBIOS lub wpisany), następnie udział, a potem wpisz użytkownika i hasło.
+- Wybierz serwer (znaleziony przez NetBIOS lub wpisany), następnie udział.  Użytkownik i hasło są pytane wcześniej tylko wtedy, gdy serwer ich wymaga, aby pokazać udziały; w przeciwnym razie wpisujesz je w formularzu poniżej.
 
-- Wypełniony już formularz podsumowuje wszystko i pyta, gdzie trzymać plik montowania: tymczasowo (T:), w DEVS:DOSDrivers lub SYS:Storage/DOSDrivers.  Zapisany plik zawiera hasło jawnym tekstem.
+- Wypełniony już formularz podsumowuje wszystko i pyta, gdzie trzymać plik montowania: w SYS:Storage/DOSDrivers (domyślnie: zostaje zapisany i pojawia się następnym razem), w DEVS:DOSDrivers (montowany także przy każdym starcie) lub tymczasowo (T:).  Zapisany plik zawiera hasło jawnym tekstem.
 
 - Urządzenie otrzymuje nazwę udziału, na przykład Archivio:.
 
 @{b}MountSSH@{ub}: pliki serwera SSH (SFTP), przez ssh2-handler (Enhancer Software; wymaga AmiSSL).  Pokazuje komputery z otwartym portem SSH.  Formularz pyta o użytkownika, hasło, plik klucza, zdalny katalog (domyślnie /; ~ to katalog domowy użytkownika) i tylko do odczytu.  Przy pustym haśle handler pyta o nie podczas łączenia.  Wolumen nazywa się serwer-użytkownik, na przykład basebianca-vagappc.
 
-@{b}MountFTP@{ub}: serwis FTP lub SFTP przez SFTPHandler (wymaga filesysbox.library 54.8, clib4.library i, dla SFTP, AmiSSL).  Serwis jest dodawany do listy SFTPHandler (ENV:SFTPHandler/sites.xml) bez zmieniania pozostałych, a VFM otwiera SFTP:<serwis>.  Opcja "Keep the site after a restart" zapisuje go także w ENVARC:.
+@{b}MountFTP@{ub}: serwis FTP lub SFTP przez SFTPHandler (wymaga filesysbox.library 54.8, clib4.library i, dla SFTP, AmiSSL).  Serwis jest dodawany do listy SFTPHandler (ENV:SFTPHandler/sites.xml) bez zmieniania pozostałych, a VFM otwiera SFTP:<serwis>.  Save: SYS:Storage (domyślnie) zapisuje serwis także w ENVARC:, DEVS: dodatkowo montuje SFTP: przy każdym starcie, Temporary trzyma go tylko do ponownego uruchomienia.
 
 @{b}MountNFS@{ub}: eksport NFS.  Pokazuje serwery z otwartym portem NFS i ich eksporty.  Wymaga nfs-handlera działającego w AmigaOS 4: ten z Aminetu (comm/net/nfs-handler_rs) jest dla 68k i nie działa.
 
