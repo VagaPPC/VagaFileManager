@@ -211,7 +211,7 @@ Przycisk obok pola czyści filtr.
 
 - Gdy otwierasz dysk lub katalog z Workbencha, zamiast niego otwiera się okno VFM.
 
-- Podwójne kliknięcie pustego tła pulpitu otwiera VFM na RAM: lub na ścieżce podanej w ToolType DESKTOPPATH ikony WB2VFM (na przykład DESKTOPPATH=Work:).
+- Podwójne kliknięcie pustego tła pulpitu otwiera VFM na ścieżce podanej w ToolType DESKTOPPATH ikony WB2VFM (na przykład DESKTOPPATH=Work:); bez niego, lub gdy ścieżka jest niedostępna, na liście urządzeń i przypisań.
 
 Uruchom WB2VFM podwójnym kliknięciem lub umieść go w SYS:WBStartup, aby uruchamiał się przy każdym starcie.  Jest widoczny w Exchange, gdzie możesz go wyłączyć lub zakończyć.
 
@@ -273,9 +273,9 @@ Najpierw każda wtyczka pokazuje pliki montowania zapisane już w SYS:Storage/DO
 
 @{b}MountFTP@{ub}: serwis FTP lub SFTP przez SFTPHandler (wymaga filesysbox.library 54.8, clib4.library i, dla SFTP, AmiSSL).  Serwis jest dodawany do listy SFTPHandler (ENV:SFTPHandler/sites.xml) bez zmieniania pozostałych, a VFM otwiera SFTP:<serwis>.  Save: SYS:Storage (domyślnie) zapisuje serwis także w ENVARC:, DEVS: dodatkowo montuje SFTP: przy każdym starcie, Temporary trzyma go tylko do ponownego uruchomienia.
 
-@{b}MountNFS@{ub}: eksport NFS.  Pokazuje serwery z otwartym portem NFS i ich eksporty.  Wymaga nfs-handlera działającego w AmigaOS 4: ten z Aminetu (comm/net/nfs-handler_rs) jest dla 68k i nie działa.
+@{b}MountNFS@{ub}: eksport NFS.  Pokazuje serwery z otwartym portem NFS i ich eksporty.  Wymaga NG-nfs-handler (L:nfs-handler, wkrótce na Aminecie i OS4Depot) oraz clib4.library 2.5 lub nowszej.  Formularz oferuje też bezpieczne zapisy (wolniejsze) i nazwy z rozróżnianiem wielkości liter.
 
-AmigaOS nie potrafi odmontować tych handlerów: tymczasowe zamontowanie znika przy następnym restarcie.
+AmigaOS nie potrafi odmontować handlerów Samby, SSH i SFTP: tymczasowe zamontowanie znika przy następnym restarcie.  Zamontowanie NFS można usunąć poleceniem C:Dismount.
 @endnode
 
 @node keys "Klawiatura"
@@ -330,7 +330,7 @@ ToolTypes ikony VagaFileManager:
 
 ToolTypes ikony WB2VFM:
 
-- @{b}DESKTOPPATH@{ub}: katalog otwierany podwójnym kliknięciem pulpitu (domyślnie RAM:).
+- @{b}DESKTOPPATH@{ub}: katalog otwierany podwójnym kliknięciem pulpitu; bez niego lista urządzeń i przypisań.  Ikona zawiera (DESKTOPPATH=RAM:) jako przykład: usuń nawiasy, aby go użyć.
 
 - @{b}DEBUG@{ub}: jak wyżej.
 
@@ -351,7 +351,7 @@ VagaFileManager napisał VagaPPC (Benedetto Lorello) z pomocą narzędzi sztuczn
 | Poczta: vagappc@yahoo.it
 | Kod źródłowy: https://github.com/VagaPPC/VagaFileManager
 
-Podziękowania: ldg72, Flash, Kaffeine, ACube i AlfredONE.
+Podziękowania: ldg72, Flash, Kaffeine, ACube, AlfredONE i emeck (Special Boing Thanks).
 
 VFM jest darmowy.  Jeśli ci się podoba, możesz go wesprzeć darowizną na Ko-fi: https://ko-fi.com/vagappc.  Moim jedynym celem jest odzyskanie pieniędzy wydanych na projekt; jeśli darowizny kiedyś przekroczą tę kwotę, nadwyżka zostanie przekazana innym projektom na Amigę.
 

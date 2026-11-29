@@ -24,9 +24,10 @@
  *    Workbench apre un cassetto o un volume, lancia VagaFileManager su
  *    quel percorso e impedisce al Workbench di aprire la propria finestra;
  *  - con un doppio click sullo sfondo del desktop (finestra radice del
- *    Workbench, non su un'icona) apre un'istanza di VagaFileManager su
- *    RAM:, o sul percorso del ToolType DESKTOPPATH dell'icona di WB2VFM
- *    (es. DESKTOPPATH=Work:).
+ *    Workbench, non su un'icona) apre un'istanza di VagaFileManager sul
+ *    percorso del ToolType DESKTOPPATH dell'icona di WB2VFM (es.
+ *    DESKTOPPATH=Work:); senza DESKTOPPATH, o se il percorso non e'
+ *    raggiungibile, sulla vista Volumi e Assign.
  *
  * Uso:
  *   WB2VFM [percorso/VagaFileManager]
@@ -86,9 +87,12 @@ static struct MsgPort *gClosePort = NULL;
 static CxObj *gBroker = NULL;
 
 /* Doppio click sullo sfondo del desktop -> VFM su questo percorso
-   (ToolType DESKTOPPATH, default RAM:). */
-#define DESKTOP_PATH     "RAM:"
-static char gDesktopPath[PATH_MAX_LEN] = DESKTOP_PATH;
+   (ToolType DESKTOPPATH).  Vuoto = vista Volumi e Assign, che VFM apre
+   con l'argomento "-"; al Workbench si chiede di aprire DESKTOP_WBOPEN
+   solo per intercettarne la finestra (vedi HandleLeftClick). */
+#define DESKTOP_ROOT     "-"
+#define DESKTOP_WBOPEN   "RAM:"
+static char gDesktopPath[PATH_MAX_LEN] = "";
 #define CLICK_SENDER_ID  1
 #define CLICK_MAX_MOVE   4      /* pixel di tolleranza fra i due click */
 
@@ -176,7 +180,8 @@ static void LaunchVFM(CONST_STRPTR path)
    ne ha uno: make & co. non si troverebbero nella Shell aperta da VFM). */
 static volatile BOOL  gDesktopPending = FALSE;
 static volatile ULONG gDesktopPendingTicks = 0;
-static char gDesktopLaunch[PATH_MAX_LEN];
+static char gDesktopLaunch[PATH_MAX_LEN];     /* per VFM ("-" = volumi) */
+static char gDesktopWbOpen[PATH_MAX_LEN];     /* aperto dal Workbench */
 /* tick dell'ultimo intercetto di un'icona (cassetto/volume): un doppio
    click subito dopo era su quell'icona, non sullo sfondo */
 static volatile ULONG gIconInterceptTicks = 0;
@@ -190,12 +195,15 @@ static ULONG NowTicks(void)
     return (ULONG)ds.ds_Minute * 60 * 50 + (ULONG)ds.ds_Tick;
 }
 
-/* Sostituisce la finestra che il Workbench sta aprendo per 'full' con
-   VFM.  Gira nel processo Workbench (dentro OpenWindowTagList). */
+/* Sostituisce la finestra che il Workbench sta aprendo per 'wbPath' con
+   VFM su 'full' (di solito lo stesso percorso; "-" per la vista Volumi e
+   Assign del doppio click sul desktop).  Gira nel processo Workbench
+   (dentro OpenWindowTagList). */
 static struct Window *InterceptDrawerWindow(struct IntuitionIFace *Self,
                                             const struct NewWindow *newWindow,
                                             const struct TagItem *tagList,
-                                            CONST_STRPTR full)
+                                            CONST_STRPTR full,
+                                            CONST_STRPTR wbPath)
 {
     struct Window *hidden = NULL;
 
@@ -230,7 +238,7 @@ static struct Window *InterceptDrawerWindow(struct IntuitionIFace *Self,
         if (cm)
         {
             cm->msg.mn_Length = sizeof(struct CloseMsg);
-            strncpy(cm->path, full, sizeof(cm->path) - 1);
+            strncpy(cm->path, wbPath, sizeof(cm->path) - 1);
             cm->path[sizeof(cm->path) - 1] = '\0';
             IExec->PutMsg(gClosePort, (struct Message *)cm);
         }
@@ -291,7 +299,7 @@ static struct Window *Patched_OpenWindowTagList(struct IntuitionIFace *Self,
                     Log("intercept '%s' (type=%lu)", full, (unsigned long)type);
                     gIconInterceptTicks = NowTicks();
                     gIconInterceptValid = TRUE;
-                    return InterceptDrawerWindow(Self, newWindow, tagList, full);
+                    return InterceptDrawerWindow(Self, newWindow, tagList, full, full);
                 }
             }
             IIntuition->UnlockPubScreen(NULL, scr);
@@ -315,7 +323,8 @@ static struct Window *Patched_OpenWindowTagList(struct IntuitionIFace *Self,
                 if (now >= gDesktopPendingTicks && now - gDesktopPendingTicks < 50)
                 {
                     Log("intercept desktop request '%s'", gDesktopLaunch);
-                    return InterceptDrawerWindow(Self, newWindow, tagList, gDesktopLaunch);
+                    return InterceptDrawerWindow(Self, newWindow, tagList,
+                                                 gDesktopLaunch, gDesktopWbOpen);
                 }
                 Log("desktop request expired");
             }
@@ -409,15 +418,27 @@ static void HandleLeftClick(const struct InputEvent *ie)
         if (gLastClickOnDesktop && IsDesktopBackground(scr, mx, my))
         {
             IIntuition->UnlockPubScreen(NULL, scr);
-            /* percorso non raggiungibile (disco tolto, assign
-               mancante): si apre RAM: invece di una finestra vuota */
+            /* senza DESKTOPPATH, o percorso non raggiungibile (disco
+               tolto, assign mancante): la vista Volumi e Assign.  Al
+               Workbench si fa aprire DESKTOP_WBOPEN, ma VFM riceve "-". */
             CONST_STRPTR path = gDesktopPath;
-            BPTR l = IDOS->Lock(path, SHARED_LOCK);
-            if (l) IDOS->UnLock(l);
+            CONST_STRPTR wbOpen;
+            if (path[0])
+            {
+                BPTR l = IDOS->Lock(path, SHARED_LOCK);
+                if (l) IDOS->UnLock(l);
+                else
+                {
+                    LogErr("DESKTOPPATH '%s' not found, opening the volumes", path);
+                    path = "";
+                }
+            }
+            if (path[0])
+                wbOpen = path;
             else
             {
-                LogErr("DESKTOPPATH '%s' not found, using %s", path, DESKTOP_PATH);
-                path = DESKTOP_PATH;
+                path = DESKTOP_ROOT;
+                wbOpen = DESKTOP_WBOPEN;
             }
             Log("desktop double-click at %ld,%ld -> %s",
                 (long)mx, (long)my, path);
@@ -428,9 +449,11 @@ static void HandleLeftClick(const struct InputEvent *ie)
                rifiuta, si lancia VFM direttamente come prima. */
             strncpy(gDesktopLaunch, path, sizeof(gDesktopLaunch) - 1);
             gDesktopLaunch[sizeof(gDesktopLaunch) - 1] = '\0';
+            strncpy(gDesktopWbOpen, wbOpen, sizeof(gDesktopWbOpen) - 1);
+            gDesktopWbOpen[sizeof(gDesktopWbOpen) - 1] = '\0';
             gDesktopPendingTicks = NowTicks();
             gDesktopPending = TRUE;
-            if (!IWorkbench || !IWorkbench->OpenWorkbenchObjectA(gDesktopLaunch, NULL))
+            if (!IWorkbench || !IWorkbench->OpenWorkbenchObjectA(gDesktopWbOpen, NULL))
             {
                 gDesktopPending = FALSE;
                 LogErr("OpenWorkbenchObject failed, launching directly");
@@ -695,7 +718,7 @@ int main(int argc, char **argv)
     nb.nb_Name     = "WB2VFM";
     Log("WB2VFM build %s", VFM_STR(WB2_BUILD));
     nb.nb_Title    = "WB2VFM " WB2_VERSION " build " VFM_STR(WB2_BUILD);
-    nb.nb_Descr    = "VFM drawer windows, desktop double-click opens RAM:";
+    nb.nb_Descr    = "VFM drawer windows, desktop double-click opens VFM";
     nb.nb_Unique   = NBU_UNIQUE | NBU_NOTIFY;
     nb.nb_Flags    = COF_ENABLE;
     nb.nb_Pri      = 0;

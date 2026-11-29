@@ -648,6 +648,7 @@ void UpdateMenu(void);
 void SyncMenuState(void);
 void BuildContextMenus(void);
 void DoOpenWith(struct Window *win, struct List *list);   /* OpenWith.c */
+void ShowBoingThanks(struct Screen *scr);                 /* Boing.c */
 void FreeContextMenus(void);
 void SyncContextMenus(void);
 void RefreshContextMenus(void);

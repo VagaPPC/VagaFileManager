@@ -57,7 +57,7 @@ MSG_TYPE_NONBINDING
 Non vincolante
 ;
 MSG_ROOT_ASSIGNS
-(Dispositivi e assegnazioni)
+(Volumi e Assign)
 ;
 MSG_STATUS_FORMAT
 Elementi: %ld  |  Selezionati: %lu
@@ -481,4 +481,22 @@ Calcola dimensione: dimensione del cassetto o volume selezionato
 ;
 MSG_NEW_DRAWER_ICON
 Crea icona
+;
+MSG_THANKS_LDG72
+Senza di lui e la sua assistenza non avrei mai iniziato
+;
+MSG_THANKS_FLASH
+Per i suoi preziosi consigli tecnici
+;
+MSG_THANKS_KAFFEINE
+Importanti consigli, grande scopritore di bug e per le fix inviate
+;
+MSG_THANKS_ACUBE
+Per i suoi preziosi suggerimenti
+;
+MSG_THANKS_ALFREDONE
+Primo supporter grande amighista
+;
+MSG_THANKS_EMECK
+Supporter e scopritore di un bug molto serio e per i suoi geniali suggerimenti
 ;

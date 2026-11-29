@@ -1617,6 +1617,13 @@ def stored_summary(startup):
     words = startup.split()
     if not words:
         return ''
+    keyed = {}
+    for word in words:
+        if '=' in word:
+            key, value = word.split('=', 1)
+            keyed[key.upper()] = value
+    if keyed.get('SERVER'):              # NG-nfs-handler: SERVER= EXPORT=
+        return (keyed['SERVER'] + ' ' + keyed.get('EXPORT', '')).strip()
     first = words[0]
     if '://' in first:
         first = first.split('://', 1)[1]

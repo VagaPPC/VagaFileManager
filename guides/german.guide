@@ -211,7 +211,7 @@ Die Schaltfläche neben dem Feld leert den Filter.
 
 - Wenn Sie auf der Workbench einen Datenträger oder eine Schublade öffnen, öffnet sich stattdessen ein VFM-Fenster.
 
-- Ein Doppelklick auf den leeren Hintergrund des Schreibtischs öffnet VFM auf RAM: oder auf dem Pfad im ToolType DESKTOPPATH des WB2VFM-Symbols (zum Beispiel DESKTOPPATH=Work:).
+- Ein Doppelklick auf den leeren Hintergrund des Schreibtischs öffnet VFM auf dem Pfad im ToolType DESKTOPPATH des WB2VFM-Symbols (zum Beispiel DESKTOPPATH=Work:); ohne ihn, oder wenn der Pfad nicht erreichbar ist, auf der Liste der Geräte und Zuweisungen.
 
 Starten Sie WB2VFM mit einem Doppelklick, oder legen Sie es in SYS:WBStartup, damit es bei jedem Systemstart läuft.  Es erscheint in Exchange, wo Sie es abschalten oder beenden können.
 
@@ -273,9 +273,9 @@ Zuerst zeigt jedes Plugin die bereits in SYS:Storage/DOSDrivers gespeicherten Mo
 
 @{b}MountFTP@{ub}: eine FTP- oder SFTP-Seite mit SFTPHandler (benötigt filesysbox.library 54.8, clib4.library und für SFTP AmiSSL).  Die Seite wird zur Liste von SFTPHandler (ENV:SFTPHandler/sites.xml) hinzugefügt, ohne die anderen zu verändern, und VFM öffnet SFTP:<Seite>.  Save: SYS:Storage (Standard) speichert die Site auch in ENVARC:, DEVS: mountet zusätzlich SFTP: bei jedem Start, Temporary behält sie nur bis zum Neustart.
 
-@{b}MountNFS@{ub}: ein NFS-Export.  Es listet die Server mit offenem NFS-Port und ihre Exporte auf.  Es braucht einen nfs-handler, der unter AmigaOS 4 funktioniert: Der aus dem Aminet (comm/net/nfs-handler_rs) ist für 68k und funktioniert nicht.
+@{b}MountNFS@{ub}: ein NFS-Export.  Es listet die Server mit offenem NFS-Port und ihre Exporte auf.  Es braucht NG-nfs-handler (L:nfs-handler, bald im Aminet und auf OS4Depot) und clib4.library 2.5 oder neuer.  Das Formular bietet auch sichere Schreibzugriffe (langsamer) und Namen mit exakter Groß-/Kleinschreibung.
 
-AmigaOS kann diese Handler nicht abmelden: Ein vorübergehender Mount verschwindet beim nächsten Neustart.
+AmigaOS kann die Handler für Samba, SSH und SFTP nicht abmelden: Ein vorübergehender Mount verschwindet beim nächsten Neustart.  Ein NFS-Mount lässt sich mit C:Dismount entfernen.
 @endnode
 
 @node keys "Tastatur"
@@ -330,7 +330,7 @@ ToolTypes des VagaFileManager-Symbols:
 
 ToolTypes des WB2VFM-Symbols:
 
-- @{b}DESKTOPPATH@{ub}: die Schublade, die ein Doppelklick auf den Schreibtisch öffnet (anfangs RAM:).
+- @{b}DESKTOPPATH@{ub}: die Schublade, die ein Doppelklick auf den Schreibtisch öffnet; ohne ihn die Liste der Geräte und Zuweisungen.  Das Symbol enthält (DESKTOPPATH=RAM:) als Beispiel: Klammern entfernen, um es zu benutzen.
 
 - @{b}DEBUG@{ub}: wie oben.
 
@@ -351,7 +351,7 @@ VagaFileManager wurde von VagaPPC (Benedetto Lorello) geschrieben, mit Hilfe von
 | Mail: vagappc@yahoo.it
 | Quellcode: https://github.com/VagaPPC/VagaFileManager
 
-Besonderer Dank: ldg72, Flash, Kaffeine, ACube und AlfredONE.
+Besonderer Dank: ldg72, Flash, Kaffeine, ACube, AlfredONE und emeck (Special Boing Thanks).
 
 VFM ist kostenlos.  Wenn es Ihnen gefällt, können Sie es mit einer Spende auf Ko-fi unterstützen: https://ko-fi.com/vagappc.  Mein einziges Ziel ist es, das für das Projekt ausgegebene Geld zurückzubekommen; sollten die Spenden einmal darüber hinausgehen, wird der Überschuss an andere Amiga-Projekte weitergegeben.
 

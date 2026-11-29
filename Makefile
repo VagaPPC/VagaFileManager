@@ -16,7 +16,7 @@ CFLAGS  = -Os -fomit-frame-pointer -fno-strict-aliasing
 
 LANG = english italian french german polish spanish greek
 
-OBJS = VagaFileManager.o DirList.o FileOps.o Dialogs.o DragDrop.o DragVisual.o FileBrowser.o AppWinRegistry.o OpenWith.o
+OBJS = VagaFileManager.o DirList.o FileOps.o Dialogs.o DragDrop.o DragVisual.o FileBrowser.o AppWinRegistry.o OpenWith.o Boing.o
 WB2OBJS = WB2VFM.o
 
 .PHONY: all catalogs dist clean
@@ -38,6 +38,7 @@ DragVisual.o: DragVisual.c VagaFileManager.h
 FileBrowser.o: FileBrowser.c FileBrowser.h VagaFileManager_strings.h
 AppWinRegistry.o: AppWinRegistry.c VagaFileManager.h AppWindowRegistry.h
 OpenWith.o: OpenWith.c VagaFileManager.h VagaFileManager_strings.h
+Boing.o: Boing.c VagaFileManager.h VagaFileManager_strings.h
 WB2VFM.o: WB2VFM.c
 
 catalogs:

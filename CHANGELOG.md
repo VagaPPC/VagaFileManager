@@ -3,6 +3,19 @@
 User-visible changes are recorded here for every build.  The version in
 `VagaFileManager_version.h` is the authoritative build number.
 
+## 1.2 build 105 - 2026-11-29
+
+- New Special Boing Thanks button in the information window: it opens
+  a window with the Boing ball spinning and bouncing over its purple
+  grid, and the special thanks (in a different order every time).
+- WB2VFM: a double-click on the desktop opens the list of devices and
+  assigns when the DESKTOPPATH ToolType is not set (the icon now has it
+  between parentheses, as an example) or its path cannot be reached.
+- MountNFS works with NG-nfs-handler (coming soon on Aminet and
+  OS4Depot): it needs clib4.library 2.5, keeps the server name as
+  typed, and the form can turn on safe writes and case sensitive names.
+- Italian: the list of devices and assigns is called Volumi e Assign.
+
 ## 1.1 build 103 - 2026-11-29
 
 - Programs and files opened from VFM start like a double-click on the

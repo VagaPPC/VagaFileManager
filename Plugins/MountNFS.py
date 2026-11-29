@@ -4,11 +4,11 @@
 # VFM-Icon: connectserver   (AISS image in tbimages:, shown in the Scripts menu)
 # ---------------------------------------------------------------------------
 #
-# Mounts an NFSv3 export with nfs-handler (Renaud Schweingruber, Aminet
-# comm/net/nfs-handler_rs):
+# Mounts an NFSv3 export with NG-nfs-handler (VagaPPC; its file is
+# L:nfs-handler, like the old 68k nfs-handler_rs it replaces):
 #
-#   1. checks that L:nfs-handler and filesysbox.library 54.3+ are there,
-#      otherwise explains what is missing and where to download it;
+#   1. checks that L:nfs-handler and clib4.library 2.5+ are there,
+#      otherwise explains what is missing;
 #   2. asks the server: the computers of the local /24 network with the
 #      NFS port (2049) open are found with a quick TCP connection to each
 #      address (names from DNS or NetBIOS); a name or address can also be
@@ -17,8 +17,8 @@
 #      on TCP 111, then MOUNT v3 EXPORT, like showmount -e); a path can
 #      also be typed;
 #   4. shows one form, already filled in: server, export, volume name,
-#      UID, GID, read only and where to save the DOSDriver; Browse...
-#      starts again;
+#      UID, GID, read only, safe writes (SYNC), case sensitive names and
+#      where to save the DOSDriver; Browse... starts again;
 #   5. writes a DOSDriver named after the volume (temporary in T:, or saved
 #      in DEVS:DOSDrivers or SYS:Storage/DOSDrivers), mounts it, checks
 #      that the export answers and opens it in the VFM pane.
@@ -27,10 +27,11 @@
 # and its export options.  The export needs the "insecure" option (TrueNAS:
 # "Allow non-root mount"), as Amiga TCP stacks do not use privileged ports.
 #
-# nfs-handler Startup template (from its readme):
-#   HOST/A,EXPORT,VOLUME/K,UID/K/N,GID/K/N,RSIZE/K/N,WSIZE/K/N,DEPTH/K/N,
-#   TZ/K,READONLY/S
-# HOST must be a dotted-quad IP address: a typed name is resolved first.
+# NG-nfs-handler Startup options (Docs/nfs-handler.txt, section 4):
+#   SERVER=host EXPORT=/path VOLUME=name UID=n GID=n READONLY SYNC=YES
+#   CASE=SENSITIVE (and CHARSET, UMASK, RSIZE, WSIZE, PAR, TIMEOUT, ...)
+# The server stays as typed or found; a name that the DNS of the Amiga
+# does not know (e.g. NetBIOS only) is written as its IP address.
 #
 # First window: the DOSDrivers in SYS:Storage/DOSDrivers that use the
 # same handler, with Mount (mounts it, or just opens it if the device
@@ -239,7 +240,8 @@ SAVE_CHOICES = ['SYS:Storage/DOSDrivers', 'DEVS:DOSDrivers (at restart)',
                 'Temporary (T:)']
 
 
-CONNECT_TIMEOUT = 120      # seconds: the handler may ask for a password
+CONNECT_TIMEOUT = 30       # seconds: NFS has no password and NG-nfs-handler
+                           # gives up after its TIMEOUT (10 s)
 
 
 try:
@@ -779,8 +781,7 @@ TITLE = 'MountNFS'
 
 
 HANDLER = 'L:nfs-handler'
-HANDLER_URL = 'https://aminet.net/package/comm/net/nfs-handler_rs'
-FILESYSBOX_URL = 'https://aminet.net/package/util/libs/filesysbox'
+HANDLER_NAME = 'NG-nfs-handler (coming soon on Aminet and OS4Depot)'
 TEMP_DRAWER = 'T:MountNFS'
 NFS_PORT = 2049
 RPC_TIMEOUT = 5
@@ -791,19 +792,19 @@ TYPE_PATH = 'Type the path...'
 
 DEFAULTS = {'host': '', 'netbios': '', 'nbhost': '', 'export': '',
             'volume': '', 'uid': '1000', 'gid': '1000', 'readonly': '0',
-            'save': '0'}
+            'sync': '0', 'case': '0', 'save': '0'}
 
 
 # ===== Requirements =====
 
 def check_requirements():
-    """True if nfs-handler and filesysbox.library 54.3+ are installed;
-    otherwise says what is missing and where to download it."""
+    """True if NG-nfs-handler and clib4.library 2.5+ are installed;
+    otherwise says what is missing."""
     missing = []
     if not os.path.exists(HANDLER):
-        missing.append('L:nfs-handler\n    ' + HANDLER_URL)
-    if run_command('C:Version >NIL: filesysbox.library 54 3') != 0:
-        missing.append('filesysbox.library 54.3 or newer\n    ' + FILESYSBOX_URL)
+        missing.append('L:nfs-handler: ' + HANDLER_NAME)
+    if run_command('C:Version >NIL: clib4.library 2 5') != 0:
+        missing.append('clib4.library 2.5 or newer (OS4Depot)')
     if missing:
         message('MountNFS needs:\n\n  ' + '\n  '.join(missing) +
                 '\n\nInstall them, then try again.')
@@ -1031,6 +1032,8 @@ def ask_parameters(current):
         'FIELD uid|TEXT|UID:|%s' % clean(current['uid']),
         'FIELD gid|TEXT|GID:|%s' % clean(current['gid']),
         'FIELD readonly|CHECK|Read only|%s' % current['readonly'],
+        'FIELD sync|CHECK|Safe writes (slower)|%s' % current['sync'],
+        'FIELD case|CHECK|Case sensitive names|%s' % current['case'],
         'FIELD save|CHOICE|Save:|%s|%s' % (';'.join(SAVE_CHOICES),
                                            current['save']),
         'INFO The device takes the name of the volume.',
@@ -1084,13 +1087,31 @@ def validate(values):
     return None
 
 
+def mount_server(host, ip):
+    """The server for the Startup line: as typed or found (a name keeps
+    working if the DHCP changes the address), unless the DNS of the
+    Amiga does not know the name (e.g. NetBIOS only): then its address."""
+    if is_ip(host):
+        return host
+    try:
+        socket.gethostbyname(host)
+        return host
+    except Exception:
+        return ip
+
+
 def startup_line(values, ip):
-    args = [ip, values['export'].strip(),
+    args = ['SERVER=' + mount_server(values['host'].strip(), ip),
+            'EXPORT=' + values['export'].strip(),
             'VOLUME=' + safe_name(values['volume']),
             'UID=' + values['uid'].strip(),
             'GID=' + values['gid'].strip()]
     if values.get('readonly') == '1':
         args.append('READONLY')
+    if values.get('sync') == '1':
+        args.append('SYNC=YES')
+    if values.get('case') == '1':
+        args.append('CASE=SENSITIVE')
     return ' '.join(args)
 
 
@@ -1195,6 +1216,13 @@ def stored_summary(startup):
     words = startup.split()
     if not words:
         return ''
+    keyed = {}
+    for word in words:
+        if '=' in word:
+            key, value = word.split('=', 1)
+            keyed[key.upper()] = value
+    if keyed.get('SERVER'):              # NG-nfs-handler: SERVER= EXPORT=
+        return (keyed['SERVER'] + ' ' + keyed.get('EXPORT', '')).strip()
     first = words[0]
     if '://' in first:
         first = first.split('://', 1)[1]

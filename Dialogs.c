@@ -1358,6 +1358,7 @@ static Object *MakeAboutLabel(CONST_STRPTR text, ULONG style)
    puo' premere. */
 #define GID_ABOUT_MAIL    9001
 #define GID_ABOUT_DONATE  9002
+#define GID_ABOUT_BOING   9003
 #define ABOUT_MAIL_URL    "mailto:vagappc@yahoo.it"
 #define ABOUT_DONATE_URL  "https://ko-fi.com/vagappc"
 #define ABOUT_LOGO_FILE   "PROGDIR:icons/vagappc.iff"
@@ -1509,12 +1510,10 @@ void ShowAbout(struct Window *win)
     char suffixText[128];
     char verText[128];
     char rexxText[128];
-    char thanksText[256];
     char mailLabel[64];
     CONST_STRPTR mailAddr;
-    CONST_STRPTR thanksPtr;
     Object *logo = NULL, *logoRow = NULL, *logoGad = NULL;
-    Object *mailIcon = NULL, *kofiIcon = NULL;
+    Object *mailIcon = NULL, *kofiIcon = NULL, *boingIcon = NULL;
 
     snprintf(byText, sizeof(byText), "%s ", LS(MSG_ABOUT_BY));
     snprintf(suffixText, sizeof(suffixText), " %s", LS(MSG_ABOUT_AUTHOR_SUFFIX));
@@ -1544,15 +1543,7 @@ void ShowAbout(struct Window *win)
     {
         mailIcon = LoadIconImage(scr, "mail");
         kofiIcon = LoadIconImage(scr, "kofi");
-    }
-
-    /* I cataloghi .catalog gia' installati possono essere precedenti
-       all'aggiunta di AlfredONE: appendilo alla stringa localizzata. */
-    thanksPtr = LS(MSG_ABOUT_THANKS);
-    if (!strstr(thanksPtr, "AlfredONE"))
-    {
-        snprintf(thanksText, sizeof(thanksText), "%s, AlfredONE", thanksPtr);
-        thanksPtr = thanksText;
+        boingIcon = LoadIconImage(scr, "emoticon_boing");
     }
 
     winObj = IIntuition->NewObject(NULL, "window.class",
@@ -1592,7 +1583,13 @@ void ShowAbout(struct Window *win)
                 mailLabel, GID_ABOUT_MAIL, mailAddr),
                 CHILD_WeightedWidth, 100, CHILD_WeightedHeight, 0,
 
-            LAYOUT_AddChild, (ULONG)MakeAboutLabel(thanksPtr, 0),
+            /* [boing AISS] [Special Boing Thanks]: apre la finestra
+               dei ringraziamenti (Boing.c) */
+            LAYOUT_AddChild, (ULONG)MakeCenteredRow(MakeImageLabel(boingIcon),
+                IIntuition->NewObject(NULL, "button.gadget",
+                    GA_ID, GID_ABOUT_BOING, GA_RelVerify, TRUE,
+                    GA_Text, (ULONG)"Special Boing Thanks", TAG_DONE),
+                NULL, LAYOUT_ALIGN_CENTER),
                 CHILD_WeightedWidth, 100, CHILD_WeightedHeight, 0,
 
             /* [tazza Ko-fi] Dona: url */
@@ -1631,6 +1628,7 @@ void ShowAbout(struct Window *win)
                                 {
                                     case GID_ABOUT_MAIL:   OpenAboutLink(ABOUT_MAIL_URL); break;
                                     case GID_ABOUT_DONATE: OpenAboutLink(ABOUT_DONATE_URL); break;
+                                    case GID_ABOUT_BOING:  ShowBoingThanks(scr); break;
                                     default: done = TRUE; break;   /* OK */
                                 }
                                 break;
@@ -1647,6 +1645,7 @@ void ShowAbout(struct Window *win)
     if (logo) IIntuition->DisposeObject(logo);
     if (mailIcon) IIntuition->DisposeObject(mailIcon);
     if (kofiIcon) IIntuition->DisposeObject(kofiIcon);
+    if (boingIcon) IIntuition->DisposeObject(boingIcon);
 }
 
 /* ===== Segnalibri ===== */

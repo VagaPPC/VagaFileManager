@@ -201,6 +201,12 @@
 #define MSG_HINT_INFO 157
 #define MSG_HINT_CALCSIZE 158
 #define MSG_NEW_DRAWER_ICON 159
+#define MSG_THANKS_LDG72 160
+#define MSG_THANKS_FLASH 161
+#define MSG_THANKS_KAFFEINE 162
+#define MSG_THANKS_ACUBE 163
+#define MSG_THANKS_ALFREDONE 164
+#define MSG_THANKS_EMECK 165
 
 #endif /* CATCOMP_NUMBERS */
 
@@ -370,6 +376,12 @@
 #define MSG_HINT_INFO_STR "Info: protection bits, comment and ToolTypes (Amiga+I)"
 #define MSG_HINT_CALCSIZE_STR "Calculate size: size of the selected drawer or volume"
 #define MSG_NEW_DRAWER_ICON_STR "Create icon"
+#define MSG_THANKS_LDG72_STR "Without him and his help I would never have started"
+#define MSG_THANKS_FLASH_STR "For the valuable technical advice"
+#define MSG_THANKS_KAFFEINE_STR "Important advice, a great bug hunter, and for the fixes sent"
+#define MSG_THANKS_ACUBE_STR "For the valuable suggestions"
+#define MSG_THANKS_ALFREDONE_STR "First supporter, a great Amiga fan"
+#define MSG_THANKS_EMECK_STR "Supporter, discoverer of a very serious bug, and for the brilliant suggestions"
 
 #endif /* CATCOMP_STRINGS */
 
@@ -547,6 +559,12 @@ STATIC CONST struct CatCompArrayType CatCompArray[] =
     {MSG_HINT_INFO,(CONST_STRPTR)MSG_HINT_INFO_STR},
     {MSG_HINT_CALCSIZE,(CONST_STRPTR)MSG_HINT_CALCSIZE_STR},
     {MSG_NEW_DRAWER_ICON,(CONST_STRPTR)MSG_NEW_DRAWER_ICON_STR},
+    {MSG_THANKS_LDG72,(CONST_STRPTR)MSG_THANKS_LDG72_STR},
+    {MSG_THANKS_FLASH,(CONST_STRPTR)MSG_THANKS_FLASH_STR},
+    {MSG_THANKS_KAFFEINE,(CONST_STRPTR)MSG_THANKS_KAFFEINE_STR},
+    {MSG_THANKS_ACUBE,(CONST_STRPTR)MSG_THANKS_ACUBE_STR},
+    {MSG_THANKS_ALFREDONE,(CONST_STRPTR)MSG_THANKS_ALFREDONE_STR},
+    {MSG_THANKS_EMECK,(CONST_STRPTR)MSG_THANKS_EMECK_STR},
 };
 
 #endif /* CATCOMP_ARRAY */
@@ -879,6 +897,18 @@ STATIC CONST UBYTE CatCompBlock[] =
     MSG_HINT_CALCSIZE_STR "\x00"
     "\x00\x00\x00\x9F\x00\x0C"
     MSG_NEW_DRAWER_ICON_STR "\x00"
+    "\x00\x00\x00\xA0\x00\x34"
+    MSG_THANKS_LDG72_STR "\x00"
+    "\x00\x00\x00\xA1\x00\x22"
+    MSG_THANKS_FLASH_STR "\x00"
+    "\x00\x00\x00\xA2\x00\x3E"
+    MSG_THANKS_KAFFEINE_STR "\x00\x00"
+    "\x00\x00\x00\xA3\x00\x1E"
+    MSG_THANKS_ACUBE_STR "\x00\x00"
+    "\x00\x00\x00\xA4\x00\x24"
+    MSG_THANKS_ALFREDONE_STR "\x00\x00"
+    "\x00\x00\x00\xA5\x00\x50"
+    MSG_THANKS_EMECK_STR "\x00\x00"
 };
 
 #endif /* CATCOMP_BLOCK */

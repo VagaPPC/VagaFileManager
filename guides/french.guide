@@ -211,7 +211,7 @@ Le bouton à côté du champ efface le filtre.
 
 - Quand vous ouvrez un disque ou un tiroir depuis le Workbench, une fenêtre de VFM s'ouvre à la place.
 
-- Un double-clic sur le fond vide du bureau ouvre VFM sur RAM:, ou sur le chemin indiqué par le ToolType DESKTOPPATH de l'icône de WB2VFM (par exemple DESKTOPPATH=Work:).
+- Un double-clic sur le fond vide du bureau ouvre VFM sur le chemin indiqué par le ToolType DESKTOPPATH de l'icône de WB2VFM (par exemple DESKTOPPATH=Work:) ; sans lui, ou si le chemin n'est pas accessible, sur la liste des périphériques et assignations.
 
 Lancez WB2VFM par un double-clic, ou placez-le dans SYS:WBStartup pour le lancer à chaque démarrage.  Il apparaît dans Exchange, où vous pouvez le désactiver ou le quitter.
 
@@ -273,9 +273,9 @@ D'abord, chaque plugin liste les fichiers de montage déjà enregistrés dans SY
 
 @{b}MountFTP@{ub} : un site FTP ou SFTP avec SFTPHandler (nécessite filesysbox.library 54.8, clib4.library et, pour SFTP, AmiSSL).  Le site est ajouté à la liste de SFTPHandler (ENV:SFTPHandler/sites.xml) sans toucher aux autres, et VFM ouvre SFTP:<site>.  Save : SYS:Storage (par défaut) enregistre le site aussi dans ENVARC:, DEVS: monte en plus SFTP: à chaque démarrage, Temporary le garde seulement jusqu'au redémarrage.
 
-@{b}MountNFS@{ub} : un export NFS.  Il liste les serveurs dont le port NFS est ouvert et leurs exports.  Il faut un nfs-handler qui fonctionne sous AmigaOS 4 : celui d'Aminet (comm/net/nfs-handler_rs) est pour 68k et ne fonctionne pas.
+@{b}MountNFS@{ub} : un export NFS.  Il liste les serveurs dont le port NFS est ouvert et leurs exports.  Il faut NG-nfs-handler (L:nfs-handler, bientôt sur Aminet et OS4Depot) et clib4.library 2.5 ou plus récente.  Le formulaire propose aussi des écritures sûres (plus lentes) et des noms sensibles à la casse.
 
-AmigaOS ne peut pas démonter ces handlers : un montage temporaire disparaît au prochain redémarrage.
+AmigaOS ne peut pas démonter les handlers Samba, SSH et SFTP : un montage temporaire disparaît au prochain redémarrage.  Un montage NFS se retire avec C:Dismount.
 @endnode
 
 @node keys "Clavier"
@@ -330,7 +330,7 @@ ToolTypes de l'icône de VagaFileManager :
 
 ToolTypes de l'icône de WB2VFM :
 
-- @{b}DESKTOPPATH@{ub} : le tiroir ouvert par un double-clic sur le bureau (RAM: par défaut).
+- @{b}DESKTOPPATH@{ub} : le tiroir ouvert par un double-clic sur le bureau ; sans lui, la liste des périphériques et assignations.  L'icône contient (DESKTOPPATH=RAM:) comme exemple : retirez les parenthèses pour l'utiliser.
 
 - @{b}DEBUG@{ub} : comme ci-dessus.
 
@@ -351,7 +351,7 @@ VagaFileManager est écrit par VagaPPC (Benedetto Lorello), avec l'aide d'outils
 | Mail : vagappc@yahoo.it
 | Code source : https://github.com/VagaPPC/VagaFileManager
 
-Remerciements : ldg72, Flash, Kaffeine, ACube et AlfredONE.
+Remerciements : ldg72, Flash, Kaffeine, ACube, AlfredONE et emeck (Special Boing Thanks).
 
 VFM est gratuit.  Si vous l'aimez, vous pouvez le soutenir par un don sur Ko-fi : https://ko-fi.com/vagappc.  Mon seul objectif est de récupérer l'argent dépensé pour le projet ; si les dons venaient à dépasser cette somme, l'excédent serait reversé à d'autres projets Amiga.
 
